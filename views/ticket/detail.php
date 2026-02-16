@@ -5,6 +5,8 @@ $messages = $messages ?? [];
 $canReply = $canReply ?? false;
 $status = (int)($t['status'] ?? 1);
 $statusLabel = $status === 1 ? 'Chờ xử lý' : ($status === 2 ? 'Đã tiếp nhận' : ($status === 3 ? 'Đã trả lời' : 'Đã đóng'));
+$priority = (int)($t['priority'] ?? 1);
+$priorityLabel = $priority === 3 ? 'Gấp' : ($priority === 2 ? 'Cao' : 'Bình thường');
 $canCloseTicket = $status !== 4;
 ob_start();
 ?>
@@ -12,7 +14,11 @@ ob_start();
 <div class="hero-banner hero-banner-sm mb-4">
     <div class="hero-content">
         <h1 class="hero-title">Yêu cầu #<?= (int)($t['id'] ?? 0) ?></h1>
-        <p class="hero-subtitle"><?= htmlspecialchars($t['product_name'] ?? '') ?> – <span class="badge bg-light text-dark"><?= $statusLabel ?></span></p>
+        <p class="hero-subtitle">
+            <?= htmlspecialchars($t['product_name'] ?? '') ?>
+            – <span class="badge bg-light text-dark"><?= $statusLabel ?></span>
+            – <span class="badge bg-<?= $priority === 3 ? 'danger' : ($priority === 2 ? 'warning' : 'secondary') ?>"><?= $priorityLabel ?></span>
+        </p>
     </div>
 </div>
 

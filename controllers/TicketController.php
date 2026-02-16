@@ -76,6 +76,14 @@ class TicketController extends Controller
         }
         $orderId = (int)($_POST['order_id'] ?? 0);
         $message = trim((string)($_POST['message'] ?? ''));
+        $priority = (int)($_POST['priority'] ?? 1);
+        if (!in_array($priority, [1, 2, 3], true)) {
+            $priority = 1;
+        }
+        $category = trim((string)($_POST['category'] ?? ''));
+        if ($category === '') {
+            $category = null;
+        }
         if ($orderId <= 0 || $message === '') {
             $_SESSION['error'] = 'Vui lòng chọn đơn hàng và nhập nội dung báo lỗi.';
             $this->redirect(url('ticket/create?order_id=' . $orderId));
@@ -97,7 +105,7 @@ class TicketController extends Controller
             $this->redirect(url('orders'));
             return;
         }
-        $this->ticketModel->create($orderId, $this->user['id'], $message);
+        $this->ticketModel->create($orderId, $this->user['id'], $message, $priority, $category);
         $_SESSION['success'] = 'Đã gửi báo lỗi. Support sẽ liên hệ bạn sớm.';
         $this->redirect(url('tickets'));
     }
@@ -117,7 +125,7 @@ class TicketController extends Controller
             return;
         }
         try {
-            $messages = $this->messageModel->getByTicketId($id);
+            $messages = $this->messageModel->getByTicketIdForUser($id);
         } catch (Throwable $e) {
             $messages = [];
         }

@@ -6,6 +6,7 @@ $canClaim = $canClaim ?? false;
 $canReply = $canReply ?? false;
 $canClose = $canClose ?? false;
 $messages = $messages ?? [];
+$cannedReplies = $cannedReplies ?? [];
 $st = (int)($t['status'] ?? 1);
 $statusLabel = $st === 1 ? 'Chờ xử lý' : ($st === 2 ? 'Đã tiếp nhận' : ($st === 3 ? 'Đã trả lời' : 'Đã đóng'));
 ob_start();
@@ -34,11 +35,18 @@ ob_start();
         <div class="support-chat-thread p-3" style="max-height:320px;overflow-y:auto;background:#f8f9fa;">
             <?php foreach ($messages as $msg):
                 $isSupport = (int)($msg['is_support'] ?? 0) === 1;
+                $isInternal = (int)($msg['is_internal'] ?? 0) === 1;
                 $senderName = htmlspecialchars($msg['sender_name'] ?? $msg['sender_username'] ?? ($isSupport ? 'Support' : 'User'));
             ?>
             <div class="d-flex mb-2 <?= $isSupport ? 'justify-content-end' : '' ?>">
-                <div class="rounded p-2 <?= $isSupport ? 'bg-primary text-white' : 'bg-light border' ?>" style="max-width:80%;">
-                    <small class="d-block opacity-75"><?= $senderName ?> &middot; <?= !empty($msg['created_at']) ? date('d/m H:i', strtotime($msg['created_at'])) : '' ?></small>
+                <div class="rounded p-2 <?= $isInternal ? 'support-note-bubble' : ($isSupport ? 'bg-primary text-white' : 'bg-light border') ?>" style="max-width:80%;">
+                    <small class="d-block opacity-75">
+                        <?= $senderName ?>
+                        &middot; <?= !empty($msg['created_at']) ? date('d/m H:i', strtotime($msg['created_at'])) : '' ?>
+                        <?php if ($isInternal): ?>
+                            <span class="badge bg-warning text-dark ms-1">Nội bộ</span>
+                        <?php endif; ?>
+                    </small>
                     <div class="mt-1"><?= nl2br(htmlspecialchars($msg['body'] ?? '')) ?></div>
                 </div>
             </div>
@@ -85,13 +93,42 @@ ob_start();
     <div class="card-header bg-white">Trả lời user</div>
     <div class="card-body">
         <form method="POST" action="<?= url('support/ticket/reply/' . (int)$t['id']) ?>">
-            <textarea name="reply_message" class="form-control" rows="4" required placeholder="Nội dung trả lời..."></textarea>
+            <div class="mb-2 d-flex align-items-center flex-wrap gap-2">
+                <label class="small text-muted mb-0" for="cannedReplySelect">Mẫu trả lời nhanh:</label>
+                <select id="cannedReplySelect" class="form-select form-select-sm" style="max-width: 260px;">
+                    <?php if (empty($cannedReplies)): ?>
+                        <option value="">Chưa có mẫu. Thêm trong bảng ticket_canned_replies.</option>
+                    <?php else: ?>
+                        <option value="">Chọn mẫu...</option>
+                        <?php foreach ($cannedReplies as $cr): ?>
+                            <option value="<?= htmlspecialchars($cr['body']) ?>"><?= htmlspecialchars($cr['title']) ?></option>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                </select>
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="btnInsertCannedReply">
+                    <i class="fa-solid fa-plus me-1"></i>Chèn vào ô trả lời
+                </button>
+            </div>
+            <textarea name="reply_message" id="replyMessageTextarea" class="form-control" rows="4" required placeholder="Nội dung trả lời..."></textarea>
             <button type="submit" class="btn btn-success mt-2">Gửi trả lời</button>
         </form>
     </div>
 </div>
 <?php endif; ?>
 
+<?php if ($isMyTicket): ?>
+<div class="card shadow-sm mb-3">
+    <div class="card-header bg-white">Ghi chú nội bộ</div>
+    <div class="card-body">
+        <form method="POST" action="<?= url('support/ticket/note/' . (int)$t['id']) ?>">
+            <textarea name="note" class="form-control" rows="3" placeholder="Ghi chú nội bộ, chỉ support nhìn thấy..."></textarea>
+            <button type="submit" class="btn btn-outline-secondary btn-sm mt-2">
+                <i class="fa-solid fa-note-sticky me-1"></i>Lưu ghi chú
+            </button>
+        </form>
+    </div>
+</div>
+<?php endif; ?>
 <?php if ($canClose): ?>
 <div class="card shadow-sm">
     <div class="card-body">
@@ -139,8 +176,32 @@ ob_start();
 .support-ticket-wrapper textarea.form-control {
     font-size: 0.9rem;
 }
+.support-note-bubble {
+    background: #fff7e6 !important;
+    border: 1px dashed #f59e0b;
+    color: #92400e;
+}
 </style>
 </div>
 <?php
 $content = ob_get_clean();
+$scripts = '<script>
+document.addEventListener("DOMContentLoaded", function() {
+    var select = document.getElementById("cannedReplySelect");
+    var btn = document.getElementById("btnInsertCannedReply");
+    var textarea = document.getElementById("replyMessageTextarea");
+    if (select && btn && textarea) {
+        btn.addEventListener("click", function() {
+            var val = select.value;
+            if (!val) return;
+            if (textarea.value) {
+                textarea.value = textarea.value.trim() + "\\n\\n" + val;
+            } else {
+                textarea.value = val;
+            }
+            textarea.focus();
+        });
+    }
+});
+</script>';
 require ROOT_PATH . '/views/layout_support.php';

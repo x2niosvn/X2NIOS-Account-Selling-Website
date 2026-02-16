@@ -44,8 +44,9 @@ ob_start();
             <thead>
                 <tr>
                     <th>#</th>
-                    <th>Đơn hàng / Sản phẩm</th>
-                    <th>Trạng thái</th>
+                <th>Đơn hàng / Sản phẩm</th>
+                <th>Mức độ</th>
+                <th>Trạng thái</th>
                     <th>Ngày tạo</th>
                     <th>Thao tác</th>
                 </tr>
@@ -55,6 +56,9 @@ ob_start();
                     $st = (int)($t['status'] ?? 1);
                     $statusLabel = $st === 1 ? 'Chờ xử lý' : ($st === 2 ? 'Đã tiếp nhận' : ($st === 3 ? 'Đã trả lời' : 'Đã đóng'));
                     $statusClass = $st === 1 ? 'warning' : ($st === 2 ? 'info' : ($st === 3 ? 'success' : 'secondary'));
+                $priority = (int)($t['priority'] ?? 1);
+                $priorityLabel = $priority === 3 ? 'Gấp' : ($priority === 2 ? 'Cao' : 'Bình thường');
+                $priorityClass = $priority === 3 ? 'danger' : ($priority === 2 ? 'warning' : 'secondary');
                 ?>
                 <tr>
                     <td><?= (int)$t['id'] ?></td>
@@ -62,6 +66,7 @@ ob_start();
                         <span class="text-muted">#<?= (int)$t['order_id'] ?></span>
                         <?= htmlspecialchars($t['product_name'] ?? '') ?>
                     </td>
+                <td><span class="badge bg-<?= $priorityClass ?>"><?= $priorityLabel ?></span></td>
                     <td><span class="badge bg-<?= $statusClass ?>"><?= $statusLabel ?></span></td>
                     <td><?= !empty($t['created_at']) ? date('d/m/Y H:i', strtotime($t['created_at'])) : '-' ?></td>
                     <td><a href="<?= url('ticket/' . (int)$t['id']) ?>" class="btn btn-order-view btn-sm"><i class="fa-solid fa-eye me-1"></i>Xem</a></td>

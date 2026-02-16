@@ -52,6 +52,8 @@
                 $path = trim($_GET['path'] ?? '', '/');
                 $activeDashboard = ($path === 'support' || $path === '');
                 $activeTickets = (strpos($path, 'support/ticket') !== false || $path === 'support/tickets');
+                $activeCanned = ($path === 'support/canned-replies');
+                $activeStats = ($path === 'support/stats');
                 ?>
                 <div class="sidebar-section">Tổng quan</div>
                 <a href="<?= url('support') ?>" class="<?= $activeDashboard ? 'active' : '' ?>"><i class="fa-solid fa-gauge me-2"></i>Dashboard</a>
@@ -62,6 +64,15 @@
                         <span class="support-badge"><?= ($openTicketCount ?? 0) > 99 ? '99+' : (int)$openTicketCount ?></span>
                     <?php endif; ?>
                 </a>
+                <?php if ((int)($user['role'] ?? 0) >= ROLE_ADMIN): ?>
+                <div class="sidebar-section">Cài đặt hỗ trợ</div>
+                <a href="<?= url('support/canned-replies') ?>" class="<?= $activeCanned ? 'active' : '' ?>">
+                    <i class="fa-solid fa-message me-2"></i>Mẫu trả lời nhanh
+                </a>
+                <a href="<?= url('support/stats') ?>" class="<?= $activeStats ? 'active' : '' ?>">
+                    <i class="fa-solid fa-chart-line me-2"></i>Thống kê hỗ trợ
+                </a>
+                <?php endif; ?>
             </div>
             <div class="sidebar-nav sidebar-bottom">
                 <a href="<?= url() ?>"><i class="fa-solid fa-house me-2"></i>Về trang chủ</a>

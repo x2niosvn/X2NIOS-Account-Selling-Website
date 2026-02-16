@@ -9,13 +9,18 @@ class Ticket extends Model
 {
     protected string $table = 'tickets';
 
-    public function create(int $orderId, int $userId, string $message): int
+    public function create(int $orderId, int $userId, string $message, int $priority = 1, ?string $category = null): int
     {
+        if (!in_array($priority, [1, 2, 3], true)) {
+            $priority = 1;
+        }
         $id = $this->insert([
             'order_id' => $orderId,
             'user_id' => $userId,
             'message' => $message,
-            'status' => TICKET_OPEN
+            'status' => TICKET_OPEN,
+            'priority' => $priority,
+            'category' => $category
         ]);
         if ($id && $this->tableExists('ticket_messages')) {
             $this->db->prepare("INSERT INTO ticket_messages (ticket_id, is_support, sender_id, body) VALUES (?, 0, ?, ?)")
@@ -125,6 +130,67 @@ class Ticket extends Model
     public function countOpen(): int
     {
         return $this->countByStatus(TICKET_OPEN);
+    }
+
+    /** Đếm số ticket đang mở theo mức độ ưu tiên */
+    public function countOpenByPriority(int $priority): int
+    {
+        if (!in_array($priority, [1, 2, 3], true)) {
+            return 0;
+        }
+        $sql = "SELECT COUNT(*) FROM {$this->table} WHERE status = ? AND priority = ?";
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([TICKET_OPEN, $priority]);
+        return (int) $stmt->fetchColumn();
+    }
+
+    /** Lấy các ticket gấp đang chờ xử lý */
+    public function getUrgentOpen(int $limit = 10): array
+    {
+        $sql = "SELECT t.*, o.id as order_id, o.create_time as order_time, p.name as product_name,
+                u.username as user_username, u.mail as user_mail,
+                su.username as support_username
+                FROM {$this->table} t
+                JOIN orders o ON t.order_id = o.id
+                JOIN products p ON o.product_id = p.id
+                JOIN users u ON t.user_id = u.id
+                LEFT JOIN users su ON t.support_id = su.id
+                WHERE t.status = ? AND t.priority = 3
+                ORDER BY t.created_at DESC
+                LIMIT ?";
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([TICKET_OPEN, $limit]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /** Thống kê theo support: tổng ticket, đã trả lời, đã đóng, đang mở */
+    public function getSupportStats(): array
+    {
+        $sql = "SELECT su.id AS support_id, su.username,
+                COUNT(*) AS total_tickets,
+                SUM(CASE WHEN t.status IN (" . TICKET_REPLIED . ", " . TICKET_CLOSED . ") THEN 1 ELSE 0 END) AS replied_tickets,
+                SUM(CASE WHEN t.status = " . TICKET_CLOSED . " THEN 1 ELSE 0 END) AS closed_tickets,
+                SUM(CASE WHEN t.status IN (" . TICKET_OPEN . ", " . TICKET_CLAIMED . ") THEN 1 ELSE 0 END) AS open_tickets
+                FROM {$this->table} t
+                JOIN users su ON t.support_id = su.id
+                GROUP BY su.id, su.username
+                ORDER BY total_tickets DESC";
+        $stmt = $this->db->query($sql);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /** Thống kê top loại lỗi (category) */
+    public function getCategoryStats(int $limit = 10): array
+    {
+        $sql = "SELECT category, COUNT(*) AS total
+                FROM {$this->table}
+                WHERE category IS NOT NULL AND category <> ''
+                GROUP BY category
+                ORDER BY total DESC
+                LIMIT ?";
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([$limit]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
     /** Số ticket ở trạng thái ĐÃ TRẢ LỜI cho 1 user (dùng để hiện badge navbar) */

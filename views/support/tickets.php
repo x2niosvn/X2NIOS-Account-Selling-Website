@@ -17,6 +17,15 @@ ob_start();
         <a href="<?= url('support/tickets?status=' . TICKET_REPLIED) ?>" class="btn btn-sm <?= $statusFilter === TICKET_REPLIED ? 'btn-success' : 'btn-outline-success' ?>">Đã trả lời</a>
         <a href="<?= url('support/tickets?status=' . TICKET_CLOSED) ?>" class="btn btn-sm <?= $statusFilter === TICKET_CLOSED ? 'btn-secondary' : 'btn-outline-secondary' ?>">Đã đóng</a>
     </div>
+    <div class="d-flex align-items-center gap-2">
+        <label for="supportPriorityFilter" class="small text-muted mb-0">Mức độ:</label>
+        <select id="supportPriorityFilter" class="form-select form-select-sm" style="min-width: 140px;">
+            <option value="">Tất cả</option>
+            <option value="Bình thường">Bình thường</option>
+            <option value="Cao">Cao</option>
+            <option value="Gấp">Gấp</option>
+        </select>
+    </div>
 </div>
 
 <div class="card shadow-sm support-tickets-card">
@@ -31,6 +40,7 @@ ob_start();
                         <th>#</th>
                         <th>Đơn / Sản phẩm</th>
                         <th>User</th>
+                        <th>Mức độ</th>
                         <th>Trạng thái</th>
                         <th>Support</th>
                         <th>Ngày</th>
@@ -42,6 +52,9 @@ ob_start();
                         $st = (int)($t['status'] ?? 1);
                         $statusLabel = $st === 1 ? 'Chờ xử lý' : ($st === 2 ? 'Đã tiếp nhận' : ($st === 3 ? 'Đã trả lời' : 'Đã đóng'));
                         $statusClass = $st === 1 ? 'warning' : ($st === 2 ? 'info' : ($st === 3 ? 'success' : 'secondary'));
+                        $priority = (int)($t['priority'] ?? 1);
+                        $priorityLabel = $priority === 3 ? 'Gấp' : ($priority === 2 ? 'Cao' : 'Bình thường');
+                        $priorityClass = $priority === 3 ? 'danger' : ($priority === 2 ? 'warning' : 'secondary');
                     ?>
                     <tr>
                         <td><?= (int)$t['id'] ?></td>
@@ -53,6 +66,7 @@ ob_start();
                             <?= htmlspecialchars($t['user_username'] ?? '') ?><br>
                             <span class="text-muted"><?= htmlspecialchars($t['user_mail'] ?? '') ?></span>
                         </td>
+                        <td><span class="badge bg-<?= $priorityClass ?>"><?= $priorityLabel ?></span></td>
                         <td><span class="badge bg-<?= $statusClass ?>"><?= $statusLabel ?></span></td>
                         <td class="small"><?= htmlspecialchars($t['support_username'] ?? '—') ?></td>
                         <td class="small"><?= !empty($t['created_at']) ? date('d/m/Y H:i', strtotime($t['created_at'])) : '' ?></td>
@@ -84,12 +98,24 @@ $scripts = '
 <script>
 document.addEventListener("DOMContentLoaded", function() {
     if (document.getElementById("supportTicketsTable")) {
-        new DataTable("#supportTicketsTable", {
+        var table = new DataTable("#supportTicketsTable", {
             language: { url: "https://cdn.datatables.net/plug-ins/1.13.7/i18n/vi.json" },
             order: [[0, "desc"]],
-            columnDefs: [{ orderable: false, targets: 6 }],
+            columnDefs: [{ orderable: false, targets: 7 }],
             pageLength: 25
         });
+
+        var priorityFilter = document.getElementById("supportPriorityFilter");
+        if (priorityFilter) {
+            priorityFilter.addEventListener("change", function() {
+                var val = this.value;
+                if (!val) {
+                    table.column(3).search("").draw();
+                } else {
+                    table.column(3).search(val, true, false).draw();
+                }
+            });
+        }
     }
 });
 </script>';

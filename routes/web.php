@@ -115,6 +115,12 @@ Route::prefix('support')->group(function () {
     Route::post('/ticket/reply/{id}', 'support@reply');
     Route::post('/ticket/update-order-content', 'support@updateOrderContent');
     Route::post('/ticket/close/{id}', 'support@close');
+    Route::post('/ticket/note/{id}', 'support@addNote');
+    Route::get('/canned-replies', 'support@cannedReplies');
+    Route::post('/canned-replies/save', 'support@saveCannedReply');
+    Route::get('/canned-replies/toggle/{id}', 'support@toggleCannedReply');
+    Route::get('/canned-replies/delete/{id}', 'support@deleteCannedReply');
+    Route::get('/stats', 'support@stats');
 });
 
 // Cron (không cần auth)

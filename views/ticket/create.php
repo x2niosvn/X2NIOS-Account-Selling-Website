@@ -24,6 +24,25 @@ ob_start();
 
     <form method="POST" action="<?= url('ticket/create') ?>">
         <input type="hidden" name="order_id" value="<?= $orderId ?>">
+        <div class="mb-3">
+            <label class="form-label fw-semibold">Mức độ ưu tiên</label>
+            <select name="priority" class="form-select form-control-auth">
+                <option value="1">Bình thường</option>
+                <option value="2">Cao</option>
+                <option value="3">Gấp</option>
+            </select>
+        </div>
+        <div class="mb-4">
+            <label class="form-label fw-semibold">Loại lỗi</label>
+            <select name="category" class="form-select form-control-auth">
+                <option value="">Chọn loại lỗi</option>
+                <option value="Không đăng nhập được">Không đăng nhập được</option>
+                <option value="Tài khoản bị khóa">Tài khoản bị khóa</option>
+                <option value="Sai thông tin tài khoản">Sai thông tin tài khoản</option>
+                <option value="Chậm nhận tài khoản">Chậm nhận tài khoản</option>
+                <option value="Khác">Khác</option>
+            </select>
+        </div>
         <div class="mb-4">
             <label class="form-label fw-semibold">Nội dung báo lỗi <span class="text-danger">*</span></label>
             <textarea name="message" class="form-control form-control-auth" rows="5" required placeholder="Mô tả lỗi gặp phải (tài khoản không đăng nhập được, sai thông tin, v.v.)"></textarea>

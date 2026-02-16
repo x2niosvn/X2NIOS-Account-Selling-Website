@@ -8,6 +8,7 @@ require_once ROOT_PATH . '/models/Ticket.php';
 require_once ROOT_PATH . '/models/Order.php';
 require_once ROOT_PATH . '/models/User.php';
 require_once ROOT_PATH . '/models/TicketMessage.php';
+require_once ROOT_PATH . '/models/TicketCannedReply.php';
 
 class SupportController extends Controller
 {
@@ -15,6 +16,7 @@ class SupportController extends Controller
     private Order $orderModel;
     private User $userModel;
     private TicketMessage $messageModel;
+    private TicketCannedReply $cannedReplyModel;
     private int $openTicketCount = 0;
 
     public function __construct()
@@ -24,6 +26,7 @@ class SupportController extends Controller
         $this->orderModel = new Order();
         $this->userModel = new User();
         $this->messageModel = new TicketMessage();
+        $this->cannedReplyModel = new TicketCannedReply();
         if (!empty($this->user) && (int)$this->user['role'] >= ROLE_SUPPORT) {
             $this->openTicketCount = $this->ticketModel->countByStatus(TICKET_OPEN);
         }
@@ -36,6 +39,10 @@ class SupportController extends Controller
         $countClaimed = $this->ticketModel->countByStatus(TICKET_CLAIMED);
         $countReplied = $this->ticketModel->countByStatus(TICKET_REPLIED);
         $countClosed = $this->ticketModel->countByStatus(TICKET_CLOSED);
+        $openNormal = $this->ticketModel->countOpenByPriority(1);
+        $openHigh = $this->ticketModel->countOpenByPriority(2);
+        $openUrgent = $this->ticketModel->countOpenByPriority(3);
+        $urgentTickets = $this->ticketModel->getUrgentOpen(10);
         $recentTickets = $this->ticketModel->getForSupport(null, 15);
         $this->view('support.index', [
             'countOpen' => $countOpen,
@@ -43,8 +50,38 @@ class SupportController extends Controller
             'countReplied' => $countReplied,
             'countClosed' => $countClosed,
             'recentTickets' => $recentTickets,
+            'openNormal' => $openNormal,
+            'openHigh' => $openHigh,
+            'openUrgent' => $openUrgent,
+            'urgentTickets' => $urgentTickets,
             'user' => $this->user,
             'openTicketCount' => $this->openTicketCount
+        ]);
+    }
+
+    /** Trang thống kê hỗ trợ - chỉ admin xem được */
+    public function stats(): void
+    {
+        $this->requireAdmin();
+        $countOpen = $this->ticketModel->countByStatus(TICKET_OPEN);
+        $countClaimed = $this->ticketModel->countByStatus(TICKET_CLAIMED);
+        $countReplied = $this->ticketModel->countByStatus(TICKET_REPLIED);
+        $countClosed = $this->ticketModel->countByStatus(TICKET_CLOSED);
+        $totalTickets = $countOpen + $countClaimed + $countReplied + $countClosed;
+
+        $supportStats = $this->ticketModel->getSupportStats();
+        $categoryStats = $this->ticketModel->getCategoryStats(10);
+
+        $this->view('support.stats', [
+            'totalTickets' => $totalTickets,
+            'countOpen' => $countOpen,
+            'countClaimed' => $countClaimed,
+            'countReplied' => $countReplied,
+            'countClosed' => $countClosed,
+            'supportStats' => $supportStats,
+            'categoryStats' => $categoryStats,
+            'user' => $this->user,
+            'openTicketCount' => $this->openTicketCount,
         ]);
     }
 
@@ -59,6 +96,18 @@ class SupportController extends Controller
         $this->view('support.tickets', [
             'tickets' => $tickets,
             'statusFilter' => $statusFilter,
+            'user' => $this->user,
+            'openTicketCount' => $this->openTicketCount
+        ]);
+    }
+
+    /** Trang quản lý mẫu trả lời nhanh cho ticket */
+    public function cannedReplies(): void
+    {
+        $this->requireAdmin();
+        $items = $this->cannedReplyModel->getAll();
+        $this->view('support.canned_replies', [
+            'items' => $items,
             'user' => $this->user,
             'openTicketCount' => $this->openTicketCount
         ]);
@@ -88,6 +137,12 @@ class SupportController extends Controller
         } catch (Throwable $e) {
             $messages = [];
         }
+        $cannedReplies = [];
+        try {
+            $cannedReplies = $this->cannedReplyModel->getActive();
+        } catch (Throwable $e) {
+            $cannedReplies = [];
+        }
         if (empty($messages)) {
             $messages = [['is_support' => 0, 'sender_username' => $ticket['user_username'] ?? '', 'sender_name' => $ticket['user_name'] ?? '', 'body' => $ticket['message'] ?? '', 'created_at' => $ticket['created_at'] ?? null]];
             if (!empty($ticket['reply_message'])) {
@@ -102,7 +157,8 @@ class SupportController extends Controller
             'canReply' => $canReply,
             'canClose' => $canClose,
             'user' => $this->user,
-            'openTicketCount' => $this->openTicketCount
+            'openTicketCount' => $this->openTicketCount,
+            'cannedReplies' => $cannedReplies
         ]);
     }
 
@@ -230,5 +286,106 @@ class SupportController extends Controller
         $this->orderModel->updateStatus((int)$ticket['order_id'], $orderStatus);
         $_SESSION['success'] = $orderStatus === ORDER_STATUS_COMPLETED ? 'Đã đóng hỗ trợ và chuyển đơn sang Hoàn thành.' : 'Đã đóng hỗ trợ. Đơn giữ trạng thái Đã trả lời.';
         $this->redirect(url('support/tickets'));
+    }
+
+    /** Ghi chú nội bộ cho ticket (user không nhìn thấy) */
+    public function addNote(): void
+    {
+        $this->requireSupport();
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->redirect(url('support'));
+            return;
+        }
+        $id = (int)($_GET['id'] ?? 0);
+        $note = trim((string)($_POST['note'] ?? ''));
+        if ($id <= 0 || $note === '') {
+            $_SESSION['error'] = 'Vui lòng nhập nội dung ghi chú.';
+            $this->redirect(url('support/ticket/' . $id));
+            return;
+        }
+        $ticket = $this->ticketModel->getById($id);
+        if (!$ticket || (int)$ticket['support_id'] !== (int)$this->user['id']) {
+            $_SESSION['error'] = 'Bạn chỉ có thể ghi chú cho ticket đang do bạn xử lý.';
+            $this->redirect(url('support/tickets'));
+            return;
+        }
+        $this->messageModel->add($id, true, $this->user['id'], $note, true);
+        $_SESSION['success'] = 'Đã thêm ghi chú nội bộ.';
+        $this->redirect(url('support/ticket/' . $id));
+    }
+
+    /** Lưu mẫu trả lời nhanh (thêm mới hoặc cập nhật) */
+    public function saveCannedReply(): void
+    {
+        $this->requireAdmin();
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->redirect(url('support/canned-replies'));
+            return;
+        }
+        $id = (int)($_POST['id'] ?? 0);
+        $title = trim((string)($_POST['title'] ?? ''));
+        $body = trim((string)($_POST['body'] ?? ''));
+        $sortOrder = (int)($_POST['sort_order'] ?? 0);
+        $isActive = isset($_POST['is_active']) ? 1 : 0;
+
+        if ($title === '' || $body === '') {
+            $_SESSION['error'] = 'Tiêu đề và nội dung mẫu không được để trống.';
+            $this->redirect(url('support/canned-replies'));
+            return;
+        }
+
+        if ($id > 0) {
+            $this->cannedReplyModel->update($id, [
+                'title' => $title,
+                'body' => $body,
+                'sort_order' => $sortOrder,
+                'is_active' => $isActive,
+            ]);
+            $_SESSION['success'] = 'Đã cập nhật mẫu trả lời.';
+        } else {
+            $this->cannedReplyModel->insert([
+                'title' => $title,
+                'body' => $body,
+                'sort_order' => $sortOrder,
+                'is_active' => $isActive,
+            ]);
+            $_SESSION['success'] = 'Đã thêm mẫu trả lời mới.';
+        }
+
+        $this->redirect(url('support/canned-replies'));
+    }
+
+    /** Bật / tắt mẫu nhanh */
+    public function toggleCannedReply(): void
+    {
+        $this->requireAdmin();
+        $id = (int)($_GET['id'] ?? 0);
+        if ($id <= 0) {
+            $this->redirect(url('support/canned-replies'));
+            return;
+        }
+        $item = $this->cannedReplyModel->findById($id);
+        if (!$item) {
+            $this->redirect(url('support/canned-replies'));
+            return;
+        }
+        $newStatus = (int)($item['is_active'] ?? 1) === 1 ? 0 : 1;
+        $this->cannedReplyModel->update($id, ['is_active' => $newStatus]);
+        $_SESSION['success'] = $newStatus ? 'Đã bật mẫu trả lời.' : 'Đã tắt mẫu trả lời.';
+        $this->redirect(url('support/canned-replies'));
+    }
+
+    /** Xóa mẫu nhanh */
+    public function deleteCannedReply(): void
+    {
+        $this->requireAdmin();
+        $id = (int)($_GET['id'] ?? 0);
+        if ($id <= 0) {
+            $this->redirect(url('support/canned-replies'));
+            return;
+        }
+        $this->cannedReplyModel->delete($id);
+        $_SESSION['success'] = 'Đã xóa mẫu trả lời.';
+        $this->redirect(url('support/canned-replies'));
     }
 }

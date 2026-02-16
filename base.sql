@@ -173,6 +173,8 @@ CREATE TABLE `tickets` (
   `user_id` int(11) NOT NULL,
   `message` text NOT NULL COMMENT 'Nội dung báo lỗi từ user',
   `status` tinyint(4) NOT NULL DEFAULT 1 COMMENT '1=open, 2=claimed, 3=replied, 4=closed',
+  `priority` tinyint(4) NOT NULL DEFAULT 1 COMMENT '1=bình thường, 2=cao, 3=gấp',
+  `category` varchar(100) DEFAULT NULL COMMENT 'Loại lỗi (VD: Không đăng nhập được, Tài khoản bị khóa...)',
   `support_id` int(11) DEFAULT NULL COMMENT 'user_id support đang xử lý',
   `reply_message` text DEFAULT NULL COMMENT 'Nội dung trả lời từ support',
   `replied_at` datetime DEFAULT NULL,
@@ -190,9 +192,24 @@ CREATE TABLE `ticket_messages` (
   `id` int(11) NOT NULL,
   `ticket_id` int(11) NOT NULL,
   `is_support` tinyint(4) NOT NULL DEFAULT 0 COMMENT '0=user, 1=support',
+  `is_internal` tinyint(4) NOT NULL DEFAULT 0 COMMENT '1=ghi chú nội bộ, user không nhìn thấy',
   `sender_id` int(11) NOT NULL,
   `body` text NOT NULL,
   `created_at` datetime DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Cấu trúc bảng cho bảng `ticket_canned_replies`
+--
+
+CREATE TABLE `ticket_canned_replies` (
+  `id` int(11) NOT NULL,
+  `title` varchar(150) NOT NULL,
+  `body` text NOT NULL,
+  `is_active` tinyint(4) NOT NULL DEFAULT 1,
+  `sort_order` int(11) NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -594,6 +611,13 @@ ALTER TABLE `ticket_messages`
   ADD KEY `idx_created_at` (`created_at`);
 
 --
+-- Chỉ mục cho bảng `ticket_canned_replies`
+--
+ALTER TABLE `ticket_canned_replies`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_active_sort` (`is_active`,`sort_order`);
+
+--
 -- Chỉ mục cho bảng `password_resets`
 --
 ALTER TABLE `password_resets`
@@ -729,6 +753,11 @@ ALTER TABLE `tickets`
 -- AUTO_INCREMENT cho bảng `ticket_messages`
 --
 ALTER TABLE `ticket_messages`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+--
+-- AUTO_INCREMENT cho bảng `ticket_canned_replies`
+--
+ALTER TABLE `ticket_canned_replies`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
