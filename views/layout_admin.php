@@ -97,6 +97,7 @@
                 <a href="<?= url('admin/site-settings') ?>" class="<?= $activeSiteSettings ? 'active' : '' ?>"><i class="fa-solid fa-globe me-2"></i>Thông tin web</a>
                 <a href="<?= url('admin/cron-settings') ?>" class="<?= $activeCronSettings ? 'active' : '' ?>"><i class="fa-solid fa-clock me-2"></i>Cài đặt Cron</a>
                 <a href="<?= url('admin/smtp-settings') ?>" class="<?= $activeSmtpSettings ? 'active' : '' ?>"><i class="fa-solid fa-envelope me-2"></i>SMTP Email</a>
+                <a href="<?= url('admin/email-templates') ?>" class="<?= ($pageTitle ?? '') === 'Mẫu email thông báo' ? 'active' : '' ?>"><i class="fa-solid fa-paper-plane me-2"></i>Mẫu email</a>
                 <a href="<?= url('admin/captcha-settings') ?>" class="<?= $activeCaptchaSettings ? 'active' : '' ?>"><i class="fa-solid fa-robot me-2"></i>Captcha</a>
                 <a href="<?= url('admin/referral-settings') ?>" class="<?= $activeReferralSettings ? 'active' : '' ?>"><i class="fa-solid fa-user-group me-2"></i>Giới thiệu</a>
             </div>

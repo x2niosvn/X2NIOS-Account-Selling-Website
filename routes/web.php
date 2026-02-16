@@ -94,6 +94,7 @@ Route::prefix('admin')->group(function () {
     Route::post('/smtp-settings', 'admin@smtpSettings');
     Route::get('/captcha-settings', 'admin@captchaSettings');
     Route::post('/captcha-settings', 'admin@captchaSettings');
+    Route::get('/email-templates', 'admin@emailTemplates');
     Route::get('/referral-settings', 'admin@referralSettings');
     Route::post('/referral-settings', 'admin@referralSettings');
     Route::get('/topup-history', 'admin@topupHistory');
@@ -121,8 +122,12 @@ Route::prefix('support')->group(function () {
     Route::get('/canned-replies/toggle/{id}', 'support@toggleCannedReply');
     Route::get('/canned-replies/delete/{id}', 'support@deleteCannedReply');
     Route::get('/stats', 'support@stats');
+    Route::get('/notifications', 'support@notifications');
+    Route::post('/notifications', 'support@notifications');
 });
 
 // Cron (không cần auth)
 Route::get('/cron/topup', 'cron@topup');
 Route::get('/cron/check-stock', 'cron@checkStock');
+Route::get('/cron/support-tickets', 'cron@supportTickets');
+Route::get('/cron/support-notify', 'cron@supportNotify');

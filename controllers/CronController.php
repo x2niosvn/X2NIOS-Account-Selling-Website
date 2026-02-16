@@ -10,6 +10,8 @@ require_once ROOT_PATH . '/models/TopupTransaction.php';
 require_once ROOT_PATH . '/models/User.php';
 require_once ROOT_PATH . '/models/SiteSettings.php';
 require_once ROOT_PATH . '/models/ProductInfo.php';
+require_once ROOT_PATH . '/models/Ticket.php';
+require_once ROOT_PATH . '/models/TicketMessage.php';
 
 class CronController extends Controller
 {
@@ -17,6 +19,8 @@ class CronController extends Controller
     private TopupPending $pendingModel;
     private TopupTransaction $transactionModel;
     private User $userModel;
+    private Ticket $ticketModel;
+    private TicketMessage $ticketMessageModel;
 
     public function __construct()
     {
@@ -25,6 +29,8 @@ class CronController extends Controller
         $this->pendingModel = new TopupPending();
         $this->transactionModel = new TopupTransaction();
         $this->userModel = new User();
+        $this->ticketModel = new Ticket();
+        $this->ticketMessageModel = new TicketMessage();
     }
 
     /**
@@ -194,5 +200,96 @@ class CronController extends Controller
             @file_get_contents($webhookUrl, false, $ctx);
         }
         echo json_encode(['status' => 'ok', 'msg' => "Có {$count} sản phẩm sắp hết hàng", 'count' => $count, 'discord_sent' => $webhookUrl !== '']);
+    }
+
+    /**
+     * Cron xử lý ticket hỗ trợ:
+     * - Tự động đóng ticket ở trạng thái ĐÃ TRẢ LỜI nếu user không phản hồi sau X ngày.
+     * URL: /cron/support-tickets?token=xxx (token lấy trong Admin -> Cài đặt Cron)
+     */
+    public function supportTickets(): void
+    {
+        header('Content-Type: application/json; charset=utf-8');
+        $token = trim($_GET['token'] ?? '');
+        $siteSettings = (new SiteSettings())->get();
+        $expectedToken = $siteSettings['cron_support_token'] ?? '';
+        if ($expectedToken === '' || $token !== $expectedToken) {
+            http_response_code(403);
+            echo json_encode(['status' => 'error', 'msg' => 'Invalid token']);
+            return;
+        }
+
+        $days = (int)($siteSettings['ticket_auto_close_days'] ?? 1);
+        if ($days < 1) $days = 1;
+        if ($days > 30) $days = 30;
+        $cutoff = new DateTimeImmutable("-{$days} days");
+
+        // Lấy danh sách ticket đang ở trạng thái ĐÃ TRẢ LỜI
+        $sql = "SELECT id, support_id FROM tickets WHERE status = ?";
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([TICKET_REPLIED]);
+        $tickets = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $closed = 0;
+        foreach ($tickets as $t) {
+            $ticketId = (int)$t['id'];
+            if ($ticketId <= 0) continue;
+
+            // Lấy toàn bộ tin nhắn trong ticket
+            $messages = $this->ticketMessageModel->getByTicketId($ticketId);
+            if (empty($messages)) continue;
+
+            // Tìm tin nhắn cuối cùng không phải ghi chú nội bộ
+            $last = null;
+            foreach ($messages as $msg) {
+                if ((int)($msg['is_internal'] ?? 0) === 1) continue;
+                $last = $msg;
+            }
+            if (!$last) continue;
+
+            $lastTimeStr = $last['created_at'] ?? null;
+            if (!$lastTimeStr) continue;
+            $lastTime = new DateTimeImmutable($lastTimeStr);
+
+            // Chỉ auto close nếu tin cuối cùng là của support và quá cutoff
+            $isSupport = (int)($last['is_support'] ?? 0) === 1;
+            if (!$isSupport) continue;
+            if ($lastTime > $cutoff) continue;
+
+            // Ghi log vào ticket_messages (ghi chú nội bộ)
+            $supportId = (int)($t['support_id'] ?? 0) ?: (int)($last['sender_id'] ?? 0) ?: 1;
+            $body = "Hệ thống tự động đóng ticket do sau {$days} ngày kể từ khi support trả lời không nhận được phản hồi từ user.";
+            $this->ticketMessageModel->add($ticketId, true, $supportId, $body, true);
+
+            // Đóng ticket
+            $this->ticketModel->close($ticketId);
+            $closed++;
+        }
+
+        echo json_encode([
+            'status' => 'ok',
+            'msg' => "Đã auto đóng {$closed} ticket",
+            'closed' => $closed,
+            'days' => $days,
+        ]);
+    }
+
+    /**
+     * Cron thông báo support (dành cho các job tương lai).
+     * Hiện tại chỉ check token và phản hồi OK để bạn cấu hình crontab sẵn.
+     * URL: /cron/support-notify?token=xxx
+     */
+    public function supportNotify(): void
+    {
+        header('Content-Type: application/json; charset=utf-8');
+        $token = trim($_GET['token'] ?? '');
+        $siteSettings = (new SiteSettings())->get();
+        $expectedToken = $siteSettings['cron_support_notify_token'] ?? '';
+        if ($expectedToken === '' || $token !== $expectedToken) {
+            http_response_code(403);
+            echo json_encode(['status' => 'error', 'msg' => 'Invalid token']);
+            return;
+        }
+        echo json_encode(['status' => 'ok', 'msg' => 'Cron thông báo support hiện chưa có nội dung xử lý (placeholder).']);
     }
 }

@@ -99,8 +99,10 @@ $(document).ready(function() {
             info: "Hiển thị _START_ đến _END_ của _TOTAL_ yêu cầu",
             paginate: { first: "Đầu", last: "Cuối", next: "Sau", previous: "Trước" }
         },
-        order: [[3, "desc"]],
-        columnDefs: [{ orderable: false, targets: 4 }],
+        // Sắp xếp mặc định theo ID ticket (cột 0) giảm dần
+        order: [[0, "desc"]],
+        // Cột thao tác (index 5) không cho sort
+        columnDefs: [{ orderable: false, targets: 5 }],
         pageLength: 10
     });
 });

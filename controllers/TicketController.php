@@ -7,12 +7,15 @@ require_once ROOT_PATH . '/core/Controller.php';
 require_once ROOT_PATH . '/models/Ticket.php';
 require_once ROOT_PATH . '/models/Order.php';
 require_once ROOT_PATH . '/models/TicketMessage.php';
+require_once ROOT_PATH . '/models/SupportNotificationSettings.php';
+require_once ROOT_PATH . '/core/Mailer.php';
 
 class TicketController extends Controller
 {
     private Ticket $ticketModel;
     private Order $orderModel;
     private TicketMessage $messageModel;
+    private SupportNotificationSettings $notifySettingsModel;
 
     private const TICKET_ORDER_DAYS = 30;
 
@@ -22,6 +25,7 @@ class TicketController extends Controller
         $this->ticketModel = new Ticket();
         $this->orderModel = new Order();
         $this->messageModel = new TicketMessage();
+        $this->notifySettingsModel = new SupportNotificationSettings();
     }
 
     public function index(): void
@@ -105,7 +109,52 @@ class TicketController extends Controller
             $this->redirect(url('orders'));
             return;
         }
-        $this->ticketModel->create($orderId, $this->user['id'], $message, $priority, $category);
+        $ticketId = $this->ticketModel->create($orderId, $this->user['id'], $message, $priority, $category);
+
+        // Gửi thông báo cho các support có bật thông báo (ticket mới, chưa được claim)
+        try {
+            $supportUsers = $this->notifySettingsModel->getActiveSupportUsers();
+            if (!empty($supportUsers)) {
+                $ticketUrl = rtrim(BASE_URL, '/') . '/support/ticket/' . $ticketId;
+                $subject = '[Support] Ticket mới #' . $ticketId;
+                $productName = $order['product_name'] ?? '';
+                $bodyHtml = '<p>Có ticket mới #' . $ticketId . ' từ user <strong>' . htmlspecialchars($this->user['username']) . '</strong>'
+                    . ($productName ? ' cho sản phẩm <strong>' . htmlspecialchars($productName) . '</strong>' : '')
+                    . '.</p><p>Nội dung: ' . nl2br(htmlspecialchars($message)) . '</p>'
+                    . '<p>Xem chi tiết và tiếp nhận: <a href="' . htmlspecialchars($ticketUrl) . '">' . htmlspecialchars($ticketUrl) . '</a></p>';
+
+                foreach ($supportUsers as $su) {
+                    $channel = (int)($su['channel'] ?? 0);
+                    if ($channel & 1) {
+                        // Email
+                        if (!empty($su['mail'])) {
+                            $mailer = new Mailer();
+                            $mailer->send($su['mail'], $su['username'] ?? 'Support', $subject, $bodyHtml);
+                        }
+                    }
+                    if ($channel & 2) {
+                        // Discord
+                        $wh = trim((string)($su['discord_webhook_url'] ?? ''));
+                        if ($wh !== '' && strpos($wh, 'http') === 0) {
+                            $payload = json_encode([
+                                'content' => "Ticket mới #{$ticketId} từ user **" . ($this->user['username'] ?? '') . "**. Xem: {$ticketUrl}",
+                            ]);
+                            $ctx = stream_context_create([
+                                'http' => [
+                                    'method' => 'POST',
+                                    'header' => 'Content-Type: application/json',
+                                    'content' => $payload,
+                                    'timeout' => 5,
+                                ],
+                            ]);
+                            @file_get_contents($wh, false, $ctx);
+                        }
+                    }
+                }
+            }
+        } catch (Throwable $e) {
+            // bỏ qua lỗi thông báo
+        }
         $_SESSION['success'] = 'Đã gửi báo lỗi. Support sẽ liên hệ bạn sớm.';
         $this->redirect(url('tickets'));
     }
@@ -167,6 +216,60 @@ class TicketController extends Controller
         $this->messageModel->add($id, false, $this->user['id'], $body);
         // Sau khi user trả lời lại, đưa ticket về trạng thái chờ hỗ trợ
         $this->ticketModel->markWaitingForSupport($id);
+
+        // Gửi thông báo cho support: nếu ticket đã được claim -> chỉ gửi cho support đó, ngược lại gửi cho tất cả
+        try {
+            $ticket = $this->ticketModel->getById($id);
+            if ($ticket) {
+                $ticketUrl = rtrim(BASE_URL, '/') . '/support/ticket/' . $id;
+                $subject = '[Support] User đã trả lời ticket #' . $id;
+                $bodyHtml = '<p>User <strong>' . htmlspecialchars($this->user['username']) . '</strong> đã trả lời ticket <strong>#' . $id . '</strong>.</p>'
+                    . '<p>Nội dung:</p><blockquote>' . nl2br(htmlspecialchars($body)) . '</blockquote>'
+                    . '<p>Xem chi tiết tại: <a href="' . htmlspecialchars($ticketUrl) . '">' . htmlspecialchars($ticketUrl) . '</a></p>';
+
+                $targets = [];
+                $supportId = (int)($ticket['support_id'] ?? 0);
+                if ($supportId > 0) {
+                    // Chỉ support đang xử lý
+                    $row = $this->notifySettingsModel->getByUserId($supportId);
+                    if ($row && (int)($row['channel'] ?? 0) > 0) {
+                        $targets[] = $row;
+                    }
+                } else {
+                    // Chưa được claim -> gửi cho tất cả support có bật notify
+                    $targets = $this->notifySettingsModel->getActiveSupportUsers();
+                }
+
+                foreach ($targets as $su) {
+                    $channel = (int)($su['channel'] ?? 0);
+                    if ($channel & 1) {
+                        if (!empty($su['mail'])) {
+                            $mailer = new Mailer();
+                            $mailer->send($su['mail'], $su['username'] ?? 'Support', $subject, $bodyHtml);
+                        }
+                    }
+                    if ($channel & 2) {
+                        $wh = trim((string)($su['discord_webhook_url'] ?? ''));
+                        if ($wh !== '' && strpos($wh, 'http') === 0) {
+                            $payload = json_encode([
+                                'content' => "User **" . ($this->user['username'] ?? '') . "** đã trả lời ticket #{$id}. Xem: {$ticketUrl}",
+                            ]);
+                            $ctx = stream_context_create([
+                                'http' => [
+                                    'method' => 'POST',
+                                    'header' => 'Content-Type: application/json',
+                                    'content' => $payload,
+                                    'timeout' => 5,
+                                ],
+                            ]);
+                            @file_get_contents($wh, false, $ctx);
+                        }
+                    }
+                }
+            }
+        } catch (Throwable $e) {
+            // bỏ qua lỗi thông báo
+        }
         $_SESSION['success'] = 'Đã gửi tin nhắn.';
         $this->redirect(url('ticket/' . $id));
     }

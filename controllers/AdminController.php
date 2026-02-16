@@ -18,6 +18,7 @@ require_once ROOT_PATH . '/models/SmtpAccount.php';
 require_once ROOT_PATH . '/models/Coupon.php';
 require_once ROOT_PATH . '/models/CaptchaSettings.php';
 require_once ROOT_PATH . '/models/ReferralSettings.php';
+require_once ROOT_PATH . '/models/EmailTemplate.php';
 
 class AdminController extends Controller
 {
@@ -34,6 +35,7 @@ class AdminController extends Controller
     private SmtpAccount $smtpAccountModel;
     private Coupon $couponModel;
     private CaptchaSettings $captchaSettingsModel;
+    private EmailTemplate $emailTemplateModel;
     private ReferralSettings $referralSettingsModel;
 
     public function __construct()
@@ -53,6 +55,7 @@ class AdminController extends Controller
         $this->smtpAccountModel = new SmtpAccount();
         $this->couponModel = new Coupon();
         $this->captchaSettingsModel = new CaptchaSettings();
+        $this->emailTemplateModel = new EmailTemplate();
         $this->referralSettingsModel = new ReferralSettings();
     }
 
@@ -720,24 +723,42 @@ class AdminController extends Controller
             'discord_webhook_url' => '',
             'cron_stock_token' => '',
             'cron_topup_secret' => '',
+            'cron_support_token' => '',
+            'ticket_auto_close_days' => 1,
+            'cron_support_notify_token' => '',
         ];
         $settings = array_merge($defaults, $settings);
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            // Token cron kiểm tra hàng
             $cronToken = trim($_POST['cron_stock_token'] ?? '');
             if (!empty($_POST['regenerate_cron_token'])) $cronToken = '';
             if ($cronToken === '' && !empty($settings['cron_stock_token']) && empty($_POST['regenerate_cron_token'])) $cronToken = $settings['cron_stock_token'];
             if ($cronToken === '') $cronToken = bin2hex(random_bytes(16));
 
+            // Key cron nạp tiền
             $topupSecret = trim($_POST['cron_topup_secret'] ?? '');
             if ($topupSecret === '' && !empty($settings['cron_topup_secret'])) $topupSecret = $settings['cron_topup_secret'];
             if ($topupSecret === '') $topupSecret = bin2hex(random_bytes(16));
+
+            // Token cron auto close ticket
+            $supportToken = trim($_POST['cron_support_token'] ?? '');
+            if ($supportToken === '' && !empty($settings['cron_support_token'])) $supportToken = $settings['cron_support_token'];
+            if ($supportToken === '') $supportToken = bin2hex(random_bytes(16));
+
+            // Token cron thông báo support
+            $supportNotifyToken = trim($_POST['cron_support_notify_token'] ?? '');
+            if ($supportNotifyToken === '' && !empty($settings['cron_support_notify_token'])) $supportNotifyToken = $settings['cron_support_notify_token'];
+            if ($supportNotifyToken === '') $supportNotifyToken = bin2hex(random_bytes(16));
 
             $this->siteSettingsModel->updateCron([
                 'low_stock_threshold' => max(1, min(100, (int) ($_POST['low_stock_threshold'] ?? 2))),
                 'discord_webhook_url' => trim($_POST['discord_webhook_url'] ?? ''),
                 'cron_stock_token' => $cronToken,
                 'cron_topup_secret' => $topupSecret,
+                'cron_support_token' => $supportToken,
+                'ticket_auto_close_days' => max(1, min(30, (int)($_POST['ticket_auto_close_days'] ?? 1))),
+                'cron_support_notify_token' => $supportNotifyToken,
             ]);
             $_SESSION['success'] = 'Đã lưu cài đặt Cron';
             $this->redirect(url('admin/cron-settings'));
@@ -895,6 +916,72 @@ class AdminController extends Controller
         $this->view('admin.captcha_settings', [
             'settings' => $settings,
             'user' => $this->user
+        ]);
+    }
+
+    // ========== Email templates ==========
+    public function emailTemplates(): void
+    {
+        $items = $this->emailTemplateModel->findAll();
+
+        // Nếu chưa có mẫu nào, seed mặc định
+        if (empty($items)) {
+            $now = date('Y-m-d H:i:s');
+            $this->emailTemplateModel->insert([
+                'template_key' => 'ticket_reply_user',
+                'name' => 'Thông báo support trả lời ticket',
+                'subject' => '[X2NIOS] Support đã trả lời ticket #{{ticket_id}}',
+                'body_html' => '<p>Xin chào {{username}},</p><p>Support đã trả lời ticket <strong>#{{ticket_id}}</strong> cho sản phẩm <strong>{{product_name}}</strong>.</p><p>Nội dung trả lời:</p><blockquote>{{reply_message}}</blockquote><p>Bạn có thể xem chi tiết và phản hồi lại tại đây: <a href="{{ticket_url}}">{{ticket_url}}</a></p><p>Trân trọng,<br>X2NIOS</p>',
+                'is_active' => 1,
+                'updated_at' => $now,
+            ]);
+            $this->emailTemplateModel->insert([
+                'template_key' => 'order_status_changed_user',
+                'name' => 'Thông báo đổi trạng thái đơn hàng',
+                'subject' => '[X2NIOS] Đơn hàng #{{order_id}} đã chuyển sang trạng thái {{status_label}}',
+                'body_html' => '<p>Xin chào {{username}},</p><p>Đơn hàng <strong>#{{order_id}}</strong> của bạn cho sản phẩm <strong>{{product_name}}</strong> đã được cập nhật trạng thái: <strong>{{status_label}}</strong>.</p><p>Bạn có thể xem chi tiết đơn hàng tại đây: <a href="{{orders_url}}">{{orders_url}}</a></p><p>Trân trọng,<br>X2NIOS</p>',
+                'is_active' => 0,
+                'updated_at' => $now,
+            ]);
+            $items = $this->emailTemplateModel->findAll();
+        }
+
+        $tpl = null;
+        $editId = (int)($_GET['edit'] ?? 0);
+        if ($editId > 0) {
+            $tpl = $this->emailTemplateModel->findById($editId);
+        } elseif (!empty($items)) {
+            // Mặc định chọn mẫu đầu tiên để chỉnh sửa
+            $tpl = $items[0];
+            $editId = (int)$tpl['id'];
+        }
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $id = (int)($_POST['id'] ?? 0);
+            $name = trim((string)($_POST['name'] ?? ''));
+            $subject = trim((string)($_POST['subject'] ?? ''));
+            $bodyHtml = (string)($_POST['body_html'] ?? '');
+            $isActive = isset($_POST['is_active']) ? 1 : 0;
+
+            if ($id <= 0 || $name === '' || $subject === '' || $bodyHtml === '') {
+                $_SESSION['error'] = 'Vui lòng chọn mẫu và không để trống tên, tiêu đề, nội dung.';
+                $this->redirect(url('admin/email-templates'));
+            }
+
+            $this->emailTemplateModel->update($id, [
+                'name' => $name,
+                'subject' => $subject,
+                'body_html' => $bodyHtml,
+                'is_active' => $isActive,
+            ]);
+            $_SESSION['success'] = 'Đã cập nhật mẫu email.';
+            $this->redirect(url('admin/email-templates?edit=' . $id));
+        }
+
+        $this->view('admin.email_templates', [
+            'items' => $items,
+            'template' => $tpl,
+            'user' => $this->user,
         ]);
     }
 

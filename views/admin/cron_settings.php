@@ -93,6 +93,57 @@ $s = $settings ?? [];
     });
     </script>
 
+    <!-- Cron ticket hỗ trợ -->
+    <div class="form-section">
+        <div class="form-section-header">
+            <i class="fa-solid fa-headset text-success"></i>
+            Cron ticket hỗ trợ
+        </div>
+        <div class="form-section-body">
+            <p class="text-muted small mb-3">
+                Gọi định kỳ để tự động <strong>đóng ticket đã trả lời nhưng user không phản hồi</strong> sau X ngày
+                và (tùy chọn) dùng cho các job thông báo support.
+            </p>
+            <div class="row g-3 mb-3">
+                <div class="col-md-4">
+                    <label class="form-label">Số ngày auto đóng ticket</label>
+                    <input type="number" name="ticket_auto_close_days" class="form-control" min="1" max="30" value="<?= (int)($s['ticket_auto_close_days'] ?? 1) ?>">
+                    <small class="text-muted">Ví dụ: 1 = sau 1 ngày kể từ khi support đã trả lời mà user không rep.</small>
+                </div>
+            </div>
+            <?php
+            $supportToken = $s['cron_support_token'] ?? '';
+            $supportUrl = $supportToken ? (rtrim(BASE_URL, '/') . '/cron/support-tickets?token=' . $supportToken) : '';
+            $supportNotifyToken = $s['cron_support_notify_token'] ?? '';
+            $supportNotifyUrl = $supportNotifyToken ? (rtrim(BASE_URL, '/') . '/cron/support-notify?token=' . $supportNotifyToken) : '';
+            ?>
+            <div class="mb-3">
+                <label class="form-label">Token cron ticket hỗ trợ (tự tạo khi lưu)</label>
+                <input type="text" name="cron_support_token" class="form-control bg-light" value="<?= htmlspecialchars($supportToken ?: '') ?>" readonly>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">URL Cron auto đóng ticket</label>
+                <div class="cron-url-wrap">
+                    <input type="text" class="form-control bg-light flex-grow-1" id="cronSupportUrl" value="<?= htmlspecialchars($supportUrl) ?>" readonly>
+                    <?php if ($supportUrl): ?>
+                    <button type="button" class="btn btn-outline-secondary" onclick="var u=document.getElementById('cronSupportUrl'); u.select(); navigator.clipboard.writeText(u.value); if(typeof showToast==='function') showToast('Đã copy!'); else alert('Đã copy!');"><i class="fa-solid fa-copy"></i></button>
+                    <?php endif; ?>
+                </div>
+                <small class="text-muted">Ví dụ crontab: <code>0 2 * * *</code> (mỗi ngày lúc 2h sáng).</small>
+            </div>
+            <div class="mb-0">
+                <label class="form-label">URL Cron thông báo support</label>
+                <div class="cron-url-wrap">
+                    <input type="text" class="form-control bg-light flex-grow-1" id="cronSupportNotifyUrl" value="<?= htmlspecialchars($supportNotifyUrl) ?>" readonly>
+                    <?php if ($supportNotifyUrl): ?>
+                    <button type="button" class="btn btn-outline-secondary" onclick="var u=document.getElementById('cronSupportNotifyUrl'); u.select(); navigator.clipboard.writeText(u.value); if(typeof showToast==='function') showToast('Đã copy!'); else alert('Đã copy!');"><i class="fa-solid fa-copy"></i></button>
+                    <?php endif; ?>
+                </div>
+                <small class="text-muted">Dùng cho các job thông báo support (sẽ cấu hình sau).</small>
+            </div>
+        </div>
+    </div>
+
     <div class="mb-4">
         <button type="submit" class="btn btn-primary btn-lg"><i class="fa-solid fa-save me-1"></i>Lưu cài đặt Cron</button>
     </div>

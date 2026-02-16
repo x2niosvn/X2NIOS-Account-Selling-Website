@@ -402,6 +402,9 @@ CREATE TABLE `site_settings` (
   `discord_webhook_url` varchar(500) DEFAULT NULL COMMENT 'Webhook Discord gửi thông báo',
   `cron_stock_token` varchar(64) DEFAULT NULL COMMENT 'Token bí mật cho URL cron check hàng',
   `cron_topup_secret` varchar(64) DEFAULT NULL COMMENT 'Key bí mật cho URL cron nạp tiền',
+  `cron_support_token` varchar(64) DEFAULT NULL COMMENT 'Token bí mật cho URL cron xử lý ticket hỗ trợ',
+  `ticket_auto_close_days` int(11) NOT NULL DEFAULT 1 COMMENT 'Số ngày auto đóng ticket đã trả lời nếu user không phản hồi',
+  `cron_support_notify_token` varchar(64) DEFAULT NULL COMMENT 'Token bí mật cho URL cron thông báo support',
   `updated_at` datetime DEFAULT current_timestamp() ON UPDATE current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -409,8 +412,34 @@ CREATE TABLE `site_settings` (
 -- Đang đổ dữ liệu cho bảng `site_settings`
 --
 
-INSERT INTO `site_settings` (`id`, `site_title`, `site_description`, `site_keywords`, `home_title`, `home_subtitle`, `social_facebook`, `social_telegram`, `social_zalo`, `social_discord`, `social_twitter`, `social_youtube`, `social_tiktok`, `logo_url`, `favicon_url`, `banner_enabled`, `banner_left_type`, `banner_left_image_url`, `banner_left_link`, `banner_left_html`, `banner_right_type`, `banner_right_image_url`, `banner_right_link`, `banner_right_html`, `announcement_enabled`, `announcement_content`, `low_stock_threshold`, `discord_webhook_url`, `cron_stock_token`, `cron_topup_secret`, `updated_at`) VALUES
-(1, 'X2NIOS', '', '', 'Mua tài khoản giá rẻ', 'Netflix, Spotify, Game và nhiều tài khoản khác với giá ưu đãi', 'https://web.facebook.com/AnhNamDen.IT/', 'https://web.telegram.org/k/#@x2nios', '', '', '', '', '', '', '', 0, 'image', '', '', NULL, 'image', '', '', NULL, 0, NULL, 2, NULL, NULL, NULL, '2026-02-09 05:27:04');
+INSERT INTO `site_settings` (`id`, `site_title`, `site_description`, `site_keywords`, `home_title`, `home_subtitle`, `social_facebook`, `social_telegram`, `social_zalo`, `social_discord`, `social_twitter`, `social_youtube`, `social_tiktok`, `logo_url`, `favicon_url`, `banner_enabled`, `banner_left_type`, `banner_left_image_url`, `banner_left_link`, `banner_left_html`, `banner_right_type`, `banner_right_image_url`, `banner_right_link`, `banner_right_html`, `announcement_enabled`, `announcement_content`, `low_stock_threshold`, `discord_webhook_url`, `cron_stock_token`, `cron_topup_secret`, `cron_support_token`, `ticket_auto_close_days`, `cron_support_notify_token`, `updated_at`) VALUES
+(1, 'X2NIOS', '', '', 'Mua tài khoản giá rẻ', 'Netflix, Spotify, Game và nhiều tài khoản khác với giá ưu đãi', 'https://web.facebook.com/AnhNamDen.IT/', 'https://web.telegram.org/k/#@x2nios', '', '', '', '', '', '', '', 0, 'image', '', '', NULL, 'image', '', '', NULL, 0, NULL, 2, NULL, NULL, NULL, NULL, 1, NULL, '2026-02-09 05:27:04');
+-- Cấu trúc bảng cho bảng `email_templates`
+--
+
+CREATE TABLE `email_templates` (
+  `id` int(11) NOT NULL,
+  `template_key` varchar(100) NOT NULL,
+  `name` varchar(150) NOT NULL,
+  `subject` varchar(200) NOT NULL,
+  `body_html` text NOT NULL,
+  `is_active` tinyint(4) NOT NULL DEFAULT 1,
+  `updated_at` datetime DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Cấu trúc bảng cho bảng `support_notification_settings`
+--
+
+CREATE TABLE `support_notification_settings` (
+  `id` int(11) NOT NULL,
+  `user_id` int(11) NOT NULL,
+  `channel` tinyint(4) NOT NULL DEFAULT 0 COMMENT '0=none,1=email,2=discord,3=both',
+  `discord_webhook_url` varchar(500) DEFAULT NULL,
+  `updated_at` datetime DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -661,6 +690,21 @@ ALTER TABLE `site_settings`
   ADD PRIMARY KEY (`id`);
 
 --
+-- Chỉ mục cho bảng `email_templates`
+--
+ALTER TABLE `email_templates`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uk_template_key` (`template_key`);
+
+--
+-- Chỉ mục cho bảng `support_notification_settings`
+--
+ALTER TABLE `support_notification_settings`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_user` (`user_id`),
+  ADD KEY `idx_channel` (`channel`);
+
+--
 -- Chỉ mục cho bảng `smtp_accounts`
 --
 ALTER TABLE `smtp_accounts`
@@ -818,6 +862,18 @@ ALTER TABLE `topup_transactions`
 -- AUTO_INCREMENT cho bảng `smtp_accounts`
 --
 ALTER TABLE `smtp_accounts`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT cho bảng `email_templates`
+--
+ALTER TABLE `email_templates`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT cho bảng `support_notification_settings`
+--
+ALTER TABLE `support_notification_settings`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 COMMIT;
 

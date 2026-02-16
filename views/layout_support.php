@@ -52,6 +52,7 @@
                 $path = trim($_GET['path'] ?? '', '/');
                 $activeDashboard = ($path === 'support' || $path === '');
                 $activeTickets = (strpos($path, 'support/ticket') !== false || $path === 'support/tickets');
+                $activeNotify = ($path === 'support/notifications');
                 $activeCanned = ($path === 'support/canned-replies');
                 $activeStats = ($path === 'support/stats');
                 ?>
@@ -63,6 +64,9 @@
                     <?php if (!empty($openTicketCount ?? 0)): ?>
                         <span class="support-badge"><?= ($openTicketCount ?? 0) > 99 ? '99+' : (int)$openTicketCount ?></span>
                     <?php endif; ?>
+                </a>
+                <a href="<?= url('support/notifications') ?>" class="<?= $activeNotify ? 'active' : '' ?>">
+                    <i class="fa-solid fa-bell me-2"></i>Cài đặt thông báo
                 </a>
                 <?php if ((int)($user['role'] ?? 0) >= ROLE_ADMIN): ?>
                 <div class="sidebar-section">Cài đặt hỗ trợ</div>

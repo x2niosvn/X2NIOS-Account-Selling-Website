@@ -46,6 +46,10 @@ class SiteSettings extends Model
             'low_stock_threshold' => 2,
             'discord_webhook_url' => '',
             'cron_stock_token' => '',
+            'cron_topup_secret' => '',
+            'cron_support_token' => '',
+            'ticket_auto_close_days' => 1,
+            'cron_support_notify_token' => '',
         ];
         $data = array_merge($defaults, $data);
         $clean = [];
@@ -66,7 +70,15 @@ class SiteSettings extends Model
      */
     public function updateCron(array $data): bool
     {
-        $allowed = ['low_stock_threshold', 'discord_webhook_url', 'cron_stock_token', 'cron_topup_secret'];
+        $allowed = [
+            'low_stock_threshold',
+            'discord_webhook_url',
+            'cron_stock_token',
+            'cron_topup_secret',
+            'cron_support_token',
+            'ticket_auto_close_days',
+            'cron_support_notify_token',
+        ];
         $set = [];
         $params = [];
         foreach ($allowed as $k) {

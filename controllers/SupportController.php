@@ -9,6 +9,9 @@ require_once ROOT_PATH . '/models/Order.php';
 require_once ROOT_PATH . '/models/User.php';
 require_once ROOT_PATH . '/models/TicketMessage.php';
 require_once ROOT_PATH . '/models/TicketCannedReply.php';
+require_once ROOT_PATH . '/models/EmailTemplate.php';
+require_once ROOT_PATH . '/models/SupportNotificationSettings.php';
+require_once ROOT_PATH . '/core/Mailer.php';
 
 class SupportController extends Controller
 {
@@ -17,6 +20,8 @@ class SupportController extends Controller
     private User $userModel;
     private TicketMessage $messageModel;
     private TicketCannedReply $cannedReplyModel;
+    private EmailTemplate $emailTemplateModel;
+    private SupportNotificationSettings $notifySettingsModel;
     private int $openTicketCount = 0;
 
     public function __construct()
@@ -27,6 +32,8 @@ class SupportController extends Controller
         $this->userModel = new User();
         $this->messageModel = new TicketMessage();
         $this->cannedReplyModel = new TicketCannedReply();
+        $this->emailTemplateModel = new EmailTemplate();
+        $this->notifySettingsModel = new SupportNotificationSettings();
         if (!empty($this->user) && (int)$this->user['role'] >= ROLE_SUPPORT) {
             $this->openTicketCount = $this->ticketModel->countByStatus(TICKET_OPEN);
         }
@@ -80,6 +87,42 @@ class SupportController extends Controller
             'countClosed' => $countClosed,
             'supportStats' => $supportStats,
             'categoryStats' => $categoryStats,
+            'user' => $this->user,
+            'openTicketCount' => $this->openTicketCount,
+        ]);
+    }
+
+    /** Cài đặt thông báo cho từng support */
+    public function notifications(): void
+    {
+        $this->requireSupport();
+        $userId = (int)($this->user['id'] ?? 0);
+        if ($userId <= 0) {
+            $this->redirect(url('login'));
+            return;
+        }
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $channel = (int)($_POST['channel'] ?? 0);
+            if (!in_array($channel, [0, 1, 2, 3], true)) {
+                $channel = 0;
+            }
+            $webhook = trim((string)($_POST['discord_webhook_url'] ?? ''));
+            if (in_array($channel, [2, 3], true) && $webhook === '') {
+                $_SESSION['error'] = 'Vui lòng nhập Discord Webhook URL khi bật thông báo Discord.';
+                $this->redirect(url('support/notifications'));
+                return;
+            }
+            $this->notifySettingsModel->saveForUser($userId, $channel, $webhook ?: null);
+            $_SESSION['success'] = 'Đã lưu cài đặt thông báo.';
+            $this->redirect(url('support/notifications'));
+            return;
+        }
+
+        $settings = $this->notifySettingsModel->getByUserId($userId) ?? ['channel' => 0, 'discord_webhook_url' => ''];
+
+        $this->view('support.notifications', [
+            'notifySettings' => $settings,
             'user' => $this->user,
             'openTicketCount' => $this->openTicketCount,
         ]);
@@ -215,6 +258,30 @@ class SupportController extends Controller
         $this->messageModel->add($id, true, $this->user['id'], $replyMessage);
         $this->ticketModel->reply($id, $replyMessage);
         $this->orderModel->updateStatus((int)$ticket['order_id'], ORDER_STATUS_SUPPORT_REPLIED);
+
+        // Gửi email cho user nếu có template và cấu hình SMTP
+        try {
+            $ticketFull = $this->ticketModel->getByIdWithDetails($id);
+            if ($ticketFull && !empty($ticketFull['user_mail'])) {
+                $tpl = $this->emailTemplateModel->getByKey('ticket_reply_user');
+                if ($tpl && (int)($tpl['is_active'] ?? 1) === 1) {
+                    $vars = [
+                        'username' => $ticketFull['user_username'] ?? '',
+                        'ticket_id' => $ticketFull['id'] ?? $id,
+                        'product_name' => $ticketFull['product_name'] ?? '',
+                        'reply_message' => $replyMessage,
+                        'ticket_url' => rtrim(BASE_URL, '/') . '/ticket/' . $id,
+                    ];
+                    $subject = $this->emailTemplateModel->renderBody($tpl['subject'], $vars);
+                    $body = $this->emailTemplateModel->renderBody($tpl['body_html'], $vars);
+                    $mailer = new Mailer();
+                    $mailer->send($ticketFull['user_mail'], $ticketFull['user_username'] ?? '', $subject, $body);
+                }
+            }
+        } catch (Throwable $e) {
+            // bỏ qua lỗi gửi mail
+        }
+
         $_SESSION['success'] = 'Đã gửi trả lời. Trạng thái đơn: Đã trả lời.';
         $this->redirect(url('support/ticket/' . $id));
     }
