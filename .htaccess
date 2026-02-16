@@ -1,0 +1,21 @@
+RewriteEngine On
+RewriteBase /
+
+# ----- Bảo vệ thư mục & file nhạy cảm (trả 403 Forbidden) -----
+RewriteRule ^core/ - [F,L]
+RewriteRule ^models/ - [F,L]
+RewriteRule ^views/ - [F,L]
+RewriteRule ^controllers/ - [F,L]
+RewriteRule ^routes/ - [F,L]
+RewriteRule ^migrations/ - [F,L]
+RewriteRule ^config\.php$ - [F,L]
+RewriteRule ^init_admin\.php$ - [F,L]
+# Chặn tải file .sql qua URL
+RewriteRule \.sql$ - [F,L]
+
+# Bỏ qua file và thư mục thật (public/css, public/js, index.php, ...)
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+
+# Chuyển tất cả request còn lại về index.php với path
+RewriteRule ^(.*)$ index.php?path=$1 [QSA,L]
