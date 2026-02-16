@@ -36,7 +36,7 @@ ob_start();
                 </div>
                 <?php endif; ?>
                 <div class="d-flex justify-content-between align-items-center mb-2">
-                    <a href="<?= url('forgot-password') ?>" class="small" style="color:#0f3460;text-decoration:none;">Quên mật khẩu?</a>
+                    <a href="<?= url('forgot-password') ?>" class="small" style="color:#0d47a1;text-decoration:none;">Quên mật khẩu?</a>
                 </div>
                 <button type="submit" class="btn btn-view-detail btn-auth-submit w-100" id="loginSubmitBtn">
                     <span class="btn-text"><i class="fa-solid fa-right-to-bracket me-2"></i>Đăng nhập</span>

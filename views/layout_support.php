@@ -12,8 +12,8 @@
     <link rel="stylesheet" href="<?= url('public/css/style.css') ?>">
     <style>
     .support-layout { display: flex; min-height: 100vh; }
-    .support-sidebar { width: 220px; background: linear-gradient(180deg, #0f3460 0%, #16213e 100%); color: #fff; flex-shrink: 0; display: flex; flex-direction: column; transition: transform 0.3s ease; box-shadow: 4px 0 20px rgba(0,0,0,0.15); }
-    .support-sidebar a { color: rgba(255,255,255,0.9); text-decoration: none; display: block; padding: 0.5rem 0.9rem; margin: 0 0.4rem 0.15rem; border-radius: 8px; transition: all 0.2s; font-weight: 500; font-size: 0.875rem; }
+    .support-sidebar { width: 220px; background: linear-gradient(180deg, #1a2d4a 0%, #1e3a5a 100%); color: #fff; flex-shrink: 0; display: flex; flex-direction: column; transition: transform 0.3s ease; box-shadow: 4px 0 20px rgba(0,0,0,0.15); }
+    .support-sidebar a { color: rgba(255,255,255,0.9); text-decoration: none; display: block; padding: 0.5rem 0.9rem; margin: 0 0.4rem 0.15rem; border-radius: 0; transition: all 0.2s; font-weight: 500; font-size: 0.875rem; }
     .support-sidebar a:hover { background: rgba(255,255,255,0.1); color: #fff; }
     .support-sidebar a.active { background: rgba(255,255,255,0.2); color: #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.2); }
     .support-sidebar .sidebar-brand { padding: 0.9rem 0.85rem; font-weight: 700; font-size: 1rem; border-bottom: 1px solid rgba(255,255,255,0.1); }
@@ -25,11 +25,15 @@
     .support-main { flex: 1; display: flex; flex-direction: column; background: #f1f5f9; min-width: 0; }
     .support-topbar { background: #fff; padding: 0.85rem 1.25rem; border-bottom: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
     .support-topbar h1 { font-size: 1.15rem; margin: 0; flex: 1; font-weight: 600; color: #334155; }
-    .support-topbar-user { display: flex; align-items: center; gap: 0.4rem; padding: 0.35rem 0.75rem; background: linear-gradient(135deg, #0f3460, #16213e); color: #fff !important; border-radius: 8px; font-weight: 500; font-size: 0.85rem; position: relative; }
+    .support-topbar-user { display: flex; align-items: center; gap: 0.4rem; padding: 0.35rem 0.75rem; background: linear-gradient(135deg, #1e3a5a, #1a2d4a); color: #fff !important; border-radius: 0; font-weight: 500; font-size: 0.85rem; position: relative; }
     .support-content { flex: 1; padding: 1.25rem; }
-    .support-sidebar-toggle { display: none; width: 36px; height: 36px; border: none; background: #f1f5f9; border-radius: 8px; padding: 0; font-size: 1.1rem; color: #475569; align-items: center; justify-content: center; }
-    .support-badge { margin-left: auto; background: #ef4444; color: #fff; border-radius: 999px; padding: 0 0.45rem; font-size: 0.7rem; font-weight: 600; }
-    .support-topbar-badge { background: #ef4444; color: #fff; border-radius: 999px; padding: 0 0.4rem; font-size: 0.7rem; font-weight: 600; min-width: 18px; text-align: center; }
+    .support-sidebar-toggle { display: none; width: 36px; height: 36px; border: none; background: #f1f5f9; border-radius: 0; padding: 0; font-size: 1.1rem; color: #475569; align-items: center; justify-content: center; }
+    .support-badge { margin-left: auto; background: #ef4444; color: #fff; border-radius: 0; padding: 0 0.45rem; font-size: 0.7rem; font-weight: 600; }
+    .support-topbar-badge { background: #ef4444; color: #fff; border-radius: 0; padding: 0 0.4rem; font-size: 0.7rem; font-weight: 600; min-width: 18px; text-align: center; }
+    .support-main .card { border-radius: 0 !important; }
+    .support-main .badge { border-radius: 0 !important; }
+    .support-main .btn { border-radius: 0 !important; }
+    .support-main .form-control, .support-main .form-select { border-radius: 0 !important; }
     .support-sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 1040; }
     @media (max-width: 768px) {
         .support-sidebar { position: fixed; top: 0; left: 0; bottom: 0; width: 260px; max-width: 85vw; z-index: 1050; transform: translateX(-100%); }
@@ -90,7 +94,7 @@
             <header class="support-topbar">
                 <h1><?= htmlspecialchars($pageTitle ?? 'Support') ?></h1>
                 <span class="support-topbar-user d-none d-sm-flex align-items-center gap-2">
-                    <img src="<?= avatar_url($user['username'] ?? '', 32) ?>" alt="" width="32" height="32" style="border-radius:50%;">
+                    <img src="<?= avatar_url($user['username'] ?? '', 32) ?>" alt="" width="32" height="32" style="border-radius:0;">
                     <span><?= htmlspecialchars($user['username'] ?? '') ?></span>
                     <?php if (!empty($openTicketCount ?? 0)): ?>
                         <span class="support-topbar-badge"><?= ($openTicketCount ?? 0) > 9 ? '9+' : (int)$openTicketCount ?></span>

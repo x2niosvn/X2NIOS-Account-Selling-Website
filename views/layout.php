@@ -156,6 +156,42 @@ if (!empty($user)) {
         </nav>
     </div>
 
+    <!-- Mobile sidebar (chỉ hiện trên màn hình nhỏ) -->
+    <div class="mobile-sidebar-backdrop" id="mobileSidebarBackdrop" aria-hidden="true"></div>
+    <aside class="mobile-sidebar" id="mobileSidebar" aria-label="Menu điều hướng">
+        <div class="mobile-sidebar-inner">
+            <nav class="mobile-sidebar-nav">
+                <?php if (!empty($user)): ?>
+                    <a class="mobile-sidebar-link <?= $activeHome ? 'active' : '' ?>" href="<?= url() ?>"><i class="fa-solid fa-house me-2"></i>Trang chủ</a>
+                    <a class="mobile-sidebar-link <?= $activeOrders ? 'active' : '' ?>" href="<?= url('orders') ?>"><i class="fa-solid fa-clock-rotate-left me-2"></i>Lịch sử mua</a>
+                    <a class="mobile-sidebar-link <?= $activeTickets ? 'active' : '' ?>" href="<?= url('tickets') ?>"><i class="fa-solid fa-ticket me-2"></i>Yêu cầu hỗ trợ<?php if ($hasSupportRepliedTicket): ?><span class="mobile-sidebar-dot"></span><?php endif; ?></a>
+                    <a class="mobile-sidebar-link <?= $activeTopup ? 'active' : '' ?>" href="<?= url('topup') ?>"><i class="fa-solid fa-wallet me-2"></i>Nạp tiền</a>
+                    <div class="mobile-sidebar-divider"></div>
+                    <div class="mobile-sidebar-user">
+                        <div class="mobile-sidebar-user-info">
+                            <img src="<?= avatar_url($user['username'] ?? 'guest', 64) ?>" alt="" class="mobile-sidebar-avatar" width="44" height="44">
+                            <div>
+                                <div class="mobile-sidebar-user-name"><?= htmlspecialchars($user['username']) ?></div>
+                                <div class="mobile-sidebar-user-balance"><?= number_format($user['balance']) ?>đ</div>
+                            </div>
+                        </div>
+                    </div>
+                    <a class="mobile-sidebar-link" href="<?= url('profile') ?>"><i class="fa-solid fa-user me-2"></i>Hồ sơ</a>
+                    <?php if ((int)($user['role'] ?? 0) >= ROLE_SUPPORT): ?>
+                    <a class="mobile-sidebar-link" href="<?= url('support') ?>"><i class="fa-solid fa-headset me-2"></i>Khu vực Support</a>
+                    <?php endif; ?>
+                    <?php if ((int)($user['role'] ?? 0) >= ROLE_ADMIN): ?>
+                    <a class="mobile-sidebar-link" href="<?= url('admin') ?>"><i class="fa-solid fa-gear me-2"></i>Truy cập Admin</a>
+                    <?php endif; ?>
+                    <a class="mobile-sidebar-link mobile-sidebar-link-danger" href="<?= url('logout') ?>"><i class="fa-solid fa-right-from-bracket me-2"></i>Đăng xuất</a>
+                <?php else: ?>
+                    <a class="mobile-sidebar-link <?= $activeLogin ? 'active' : '' ?>" href="<?= url('login') ?>"><i class="fa-solid fa-right-to-bracket me-2"></i>Đăng nhập</a>
+                    <a class="mobile-sidebar-link mobile-sidebar-link-primary <?= $activeRegister ? 'active' : '' ?>" href="<?= url('register') ?>"><i class="fa-solid fa-user-plus me-2"></i>Đăng ký</a>
+                <?php endif; ?>
+            </nav>
+        </div>
+    </aside>
+
     <?php if ($bannerEnabled): ?>
     <div class="main-with-banners">
         <aside class="banner-side banner-left d-none d-lg-block" aria-label="Banner trái">
@@ -176,24 +212,46 @@ if (!empty($user)) {
     </main>
     <?php endif; ?>
 
-    <div class="footer-wrapper mt-5">
+    <div class="footer-wrapper">
         <footer class="site-footer">
             <div class="container">
-                <div class="footer-row">
-                <div class="footer-copyright">
-                    <i class="fa-solid fa-copyright me-1"></i><?= date('Y') ?> <?= htmlspecialchars($siteTitle) ?>
+                <div class="footer-top">
+                    <div class="footer-brand">
+                        <div class="footer-logo-circle">
+                            <?php if (!empty($logoUrl)): ?>
+                                <img src="<?= htmlspecialchars($logoUrl) ?>" alt="<?= htmlspecialchars($siteTitle) ?>" class="footer-logo-img">
+                            <?php else: ?>
+                                <span class="footer-logo-text"><?= mb_strtoupper(mb_substr($siteTitle, 0, 1, 'UTF-8'), 'UTF-8') ?></span>
+                            <?php endif; ?>
+                        </div>
+                        <div class="footer-brand-text">
+                            <div class="footer-brand-name"><?= htmlspecialchars($siteTitle) ?></div>
+                            <div class="footer-brand-desc"><?= $siteDesc ? htmlspecialchars($siteDesc) : 'Nền tảng dịch vụ số an toàn &amp; nhanh chóng.' ?></div>
+                        </div>
+                    </div>
+                    <div class="footer-links">
+                        <a href="<?= url('about') ?>" class="footer-link">Giới thiệu</a>
+                        <span class="footer-link-separator">/</span>
+                        <a href="<?= url('terms') ?>" class="footer-link">Điều khoản &amp; Chính sách</a>
+                    </div>
+                    <?php if ($hasSocial): ?>
+                    <div class="footer-social">
+                        <?php if (!empty($siteSettings['social_facebook'])): ?><a href="<?= htmlspecialchars($siteSettings['social_facebook']) ?>" target="_blank" rel="noopener" title="Facebook"><i class="fa-brands fa-facebook-f"></i></a><?php endif; ?>
+                        <?php if (!empty($siteSettings['social_telegram'])): ?><a href="<?= htmlspecialchars($siteSettings['social_telegram']) ?>" target="_blank" rel="noopener" title="Telegram"><i class="fa-brands fa-telegram"></i></a><?php endif; ?>
+                        <?php if (!empty($siteSettings['social_zalo'])): ?><?php $z = $siteSettings['social_zalo']; $zHref = (strpos($z, 'http') === 0) ? $z : 'https://zalo.me/' . preg_replace('/\D/', '', $z); ?><a href="<?= htmlspecialchars($zHref) ?>" target="_blank" rel="noopener" title="Zalo"><i class="fa-solid fa-phone"></i></a><?php endif; ?>
+                        <?php if (!empty($siteSettings['social_discord'])): ?><a href="<?= htmlspecialchars($siteSettings['social_discord']) ?>" target="_blank" rel="noopener" title="Discord"><i class="fa-brands fa-discord"></i></a><?php endif; ?>
+                        <?php if (!empty($siteSettings['social_twitter'])): ?><a href="<?= htmlspecialchars($siteSettings['social_twitter']) ?>" target="_blank" rel="noopener" title="Twitter"><i class="fa-brands fa-x-twitter"></i></a><?php endif; ?>
+                        <?php if (!empty($siteSettings['social_youtube'])): ?><a href="<?= htmlspecialchars($siteSettings['social_youtube']) ?>" target="_blank" rel="noopener" title="YouTube"><i class="fa-brands fa-youtube"></i></a><?php endif; ?>
+                        <?php if (!empty($siteSettings['social_tiktok'])): ?><a href="<?= htmlspecialchars($siteSettings['social_tiktok']) ?>" target="_blank" rel="noopener" title="TikTok"><i class="fa-brands fa-tiktok"></i></a><?php endif; ?>
+                    </div>
+                    <?php endif; ?>
                 </div>
-                <?php if ($hasSocial): ?>
-                <div class="footer-social">
-                    <?php if (!empty($siteSettings['social_facebook'])): ?><a href="<?= htmlspecialchars($siteSettings['social_facebook']) ?>" target="_blank" rel="noopener" title="Facebook"><i class="fa-brands fa-facebook-f"></i></a><?php endif; ?>
-                    <?php if (!empty($siteSettings['social_telegram'])): ?><a href="<?= htmlspecialchars($siteSettings['social_telegram']) ?>" target="_blank" rel="noopener" title="Telegram"><i class="fa-brands fa-telegram"></i></a><?php endif; ?>
-                    <?php if (!empty($siteSettings['social_zalo'])): ?><?php $z = $siteSettings['social_zalo']; $zHref = (strpos($z, 'http') === 0) ? $z : 'https://zalo.me/' . preg_replace('/\D/', '', $z); ?><a href="<?= htmlspecialchars($zHref) ?>" target="_blank" rel="noopener" title="Zalo"><i class="fa-solid fa-phone"></i></a><?php endif; ?>
-                    <?php if (!empty($siteSettings['social_discord'])): ?><a href="<?= htmlspecialchars($siteSettings['social_discord']) ?>" target="_blank" rel="noopener" title="Discord"><i class="fa-brands fa-discord"></i></a><?php endif; ?>
-                    <?php if (!empty($siteSettings['social_twitter'])): ?><a href="<?= htmlspecialchars($siteSettings['social_twitter']) ?>" target="_blank" rel="noopener" title="Twitter"><i class="fa-brands fa-x-twitter"></i></a><?php endif; ?>
-                    <?php if (!empty($siteSettings['social_youtube'])): ?><a href="<?= htmlspecialchars($siteSettings['social_youtube']) ?>" target="_blank" rel="noopener" title="YouTube"><i class="fa-brands fa-youtube"></i></a><?php endif; ?>
-                    <?php if (!empty($siteSettings['social_tiktok'])): ?><a href="<?= htmlspecialchars($siteSettings['social_tiktok']) ?>" target="_blank" rel="noopener" title="TikTok"><i class="fa-brands fa-tiktok"></i></a><?php endif; ?>
-                </div>
-                <?php endif; ?>
+                <div class="footer-bottom">
+                    <div class="footer-meta">
+                        <span>© <?= date('Y') ?> <?= htmlspecialchars($siteTitle) ?></span>
+                        <span class="footer-meta-dot">•</span>
+                        <span>Tất cả các quyền được bảo lưu.</span>
+                    </div>
                 </div>
             </div>
         </footer>
@@ -236,7 +294,44 @@ if (!empty($user)) {
     })();
     </script>
     <script>
-    (function(){var t=document.getElementById('navbarToggler'),n=document.getElementById('navbarNav');if(!t||!n)return;t.onclick=function(){n.classList.toggle('show');t.setAttribute('aria-expanded',n.classList.contains('show'));};n.querySelectorAll('.nav-link[href], .dropdown-item[href]').forEach(function(l){if(l.getAttribute('href')!=='#')l.onclick=function(){n.classList.remove('show');t.setAttribute('aria-expanded','false');};});})();
+    (function(){
+        var t = document.getElementById('navbarToggler');
+        var n = document.getElementById('navbarNav');
+        var backdrop = document.getElementById('mobileSidebarBackdrop');
+        var sidebar = document.getElementById('mobileSidebar');
+        function isMobile() { return window.innerWidth <= 991; }
+        function openSidebar() {
+            document.body.classList.add('mobile-sidebar-open');
+            if (t) t.setAttribute('aria-expanded', 'true');
+        }
+        function closeSidebar() {
+            document.body.classList.remove('mobile-sidebar-open');
+            if (t) t.setAttribute('aria-expanded', 'false');
+            if (n) n.classList.remove('show');
+        }
+        if (t) {
+            t.addEventListener('click', function() {
+                if (isMobile()) {
+                    if (document.body.classList.contains('mobile-sidebar-open')) closeSidebar();
+                    else openSidebar();
+                } else if (n) {
+                    n.classList.toggle('show');
+                    t.setAttribute('aria-expanded', n.classList.contains('show'));
+                }
+            });
+        }
+        if (backdrop) backdrop.addEventListener('click', closeSidebar);
+        if (sidebar) {
+            sidebar.querySelectorAll('a.mobile-sidebar-link').forEach(function(l) {
+                l.addEventListener('click', closeSidebar);
+            });
+        }
+        if (n && n.querySelectorAll) {
+            n.querySelectorAll('.nav-link[href], .dropdown-item[href]').forEach(function(l) {
+                if (l.getAttribute('href') !== '#') l.addEventListener('click', closeSidebar);
+            });
+        }
+    })();
     </script>
     <script src="<?= url('public/js/app.js') ?>"></script>
     <?php if ($showAnnouncement): ?>

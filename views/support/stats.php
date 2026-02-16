@@ -159,7 +159,7 @@ ob_start();
 <style>
 .support-dashboard-hero {
     padding: 0.9rem 1.1rem;
-    border-radius: 14px;
+    border-radius: 0;
     background: linear-gradient(135deg, rgba(15,52,96,0.07), rgba(15,52,96,0.02));
     border: 1px solid rgba(148,163,184,0.35);
 }
@@ -175,7 +175,7 @@ ob_start();
 .support-stat-link { text-decoration: none; display: block; }
 .support-stat-card {
     border: none;
-    border-radius: 14px;
+    border-radius: 0;
     padding: 0.9rem 1rem;
     display: flex;
     align-items: center;
@@ -191,7 +191,7 @@ ob_start();
 .support-stat-icon {
     width: 42px;
     height: 42px;
-    border-radius: 999px;
+    border-radius: 0;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -208,7 +208,7 @@ ob_start();
     margin-bottom: 0.1rem;
 }
 .support-stat-value { font-size: 1.4rem; font-weight: 700; color: #111827; }
-.support-recent-card { border-radius: 14px; overflow: hidden; margin-top: 0.25rem; }
+.support-recent-card { border-radius: 0; overflow: hidden; margin-top: 0.25rem; }
 .support-recent-table td, .support-recent-table th { font-size: 0.9rem; }
 .support-recent-card .dt-container { padding: 0.75rem 0.75rem 0.25rem; }
 .support-recent-card .dt-container .dataTables_length,

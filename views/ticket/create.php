@@ -55,9 +55,9 @@ ob_start();
 </div>
 <style>
 .ticket-create-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin-top: 0.5rem; }
-.ticket-create-btn-submit, .ticket-create-btn-cancel { display: inline-flex; align-items: center; justify-content: center; padding: 0.65rem 1.35rem; border-radius: 10px; font-weight: 600; font-size: 0.95rem; text-decoration: none; line-height: 1.2; transition: all 0.2s; border: none; cursor: pointer; }
-.ticket-create-btn-submit { background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%); color: #fff; }
-.ticket-create-btn-submit:hover { background: linear-gradient(135deg, #16213e 0%, #1a1a2e 100%); color: #fff; transform: translateY(-1px); }
+.ticket-create-btn-submit, .ticket-create-btn-cancel { display: inline-flex; align-items: center; justify-content: center; padding: 0.65rem 1.35rem; border-radius: 0; font-weight: 600; font-size: 0.95rem; text-decoration: none; line-height: 1.2; transition: all 0.2s; border: none; cursor: pointer; }
+.ticket-create-btn-submit { background: #1a2d4a; color: #fff; }
+.ticket-create-btn-submit:hover { background: linear-gradient(135deg, #1a2d4a 0%, #1e3a5a 100%); color: #fff; transform: translateY(-1px); }
 .ticket-create-btn-cancel { background: #fff; color: #495057; border: 2px solid #dee2e6; }
 .ticket-create-btn-cancel:hover { background: #f8f9fa; border-color: #adb5bd; color: #212529; }
 </style>

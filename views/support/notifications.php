@@ -13,7 +13,7 @@ ob_start();
     </div>
 </div>
 
-<div class="card shadow-sm" style="border-radius:14px; overflow:hidden;">
+<div class="card shadow-sm" style="border-radius:0; overflow:hidden;">
     <div class="card-header bg-white">
         <h6 class="mb-0">Kênh nhận thông báo</h6>
     </div>

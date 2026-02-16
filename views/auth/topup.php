@@ -3,13 +3,13 @@ $pageTitle = 'Nạp tiền';
 ob_start();
 ?>
 <style>
-.topup-qr-wrap { text-align: center; padding: 1.5rem; background: #f8f9fa; border-radius: 10px; }
-.topup-qr-wrap img { max-width: 200px; border-radius: 8px; }
-.add-info-code { font-size: 1.2rem; font-weight: 700; letter-spacing: 0.15em; padding: 0.5rem 0.75rem; background: #f8f9fa; border: 2px dashed var(--primary); border-radius: 8px; color: var(--primary); user-select: all; }
+.topup-qr-wrap { text-align: center; padding: 1.5rem; background: #f8f9fa; border-radius: 0; }
+.topup-qr-wrap img { max-width: 200px; border-radius: 0; }
+.add-info-code { font-size: 1.2rem; font-weight: 700; letter-spacing: 0.15em; padding: 0.5rem 0.75rem; background: #f8f9fa; border: 2px dashed var(--primary); border-radius: 0; color: var(--primary); user-select: all; }
 .topup-steps { list-style: none; padding: 0; margin: 0; }
 .topup-steps li { padding: 0.5rem 0; padding-left: 2rem; position: relative; }
-.topup-steps .step-num { position: absolute; left: 0; width: 1.4rem; height: 1.4rem; background: var(--primary); color: #fff; border-radius: 50%; font-size: 0.7rem; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; }
-.pending-item { border: 2px solid #e9ecef; border-radius: 10px; padding: 1rem; margin-bottom: 1rem; background: #f8f9fa; }
+.topup-steps .step-num { position: absolute; left: 0; width: 1.4rem; height: 1.4rem; background: var(--primary); color: #fff; border-radius: 0; font-size: 0.7rem; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; }
+.pending-item { border: 2px solid #e9ecef; border-radius: 0; padding: 1rem; margin-bottom: 1rem; background: #f8f9fa; }
 .pending-item:last-child { margin-bottom: 0; }
 </style>
 

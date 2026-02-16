@@ -79,7 +79,7 @@ ob_start();
 <?php endif; ?>
 <style>
 .ticket-list-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem; }
-.ticket-list-btn-orders { display: inline-flex; align-items: center; padding: 0.5rem 1rem; border-radius: 10px; font-weight: 600; font-size: 0.9rem; text-decoration: none; background: #fff; color: var(--primary); border: 2px solid var(--primary); transition: all 0.2s; }
+.ticket-list-btn-orders { display: inline-flex; align-items: center; padding: 0.5rem 1rem; border-radius: 0; font-weight: 600; font-size: 0.9rem; text-decoration: none; background: #fff; color: var(--primary); border: 2px solid var(--primary); transition: all 0.2s; }
 .ticket-list-btn-orders:hover { background: var(--primary); color: #fff; }
 </style>
 <?php

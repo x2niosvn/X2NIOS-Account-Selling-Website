@@ -152,6 +152,13 @@ class AuthController extends Controller
             }
 
             if ($error === '') {
+                // Bắt buộc đồng ý điều khoản
+                if (empty($_POST['accept_terms'])) {
+                    $error = 'Bạn phải đồng ý với điều khoản & chính sách trước khi đăng ký.';
+                }
+            }
+
+            if ($error === '') {
                 $errors = $this->userModel->validateRegister($data);
                 if (!empty($errors)) {
                     $error = implode('<br>', $errors);

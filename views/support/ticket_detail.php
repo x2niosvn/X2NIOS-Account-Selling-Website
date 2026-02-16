@@ -39,7 +39,7 @@ ob_start();
                 $senderName = htmlspecialchars($msg['sender_name'] ?? $msg['sender_username'] ?? ($isSupport ? 'Support' : 'User'));
             ?>
             <div class="d-flex mb-2 <?= $isSupport ? 'justify-content-end' : '' ?>">
-                <div class="rounded p-2 <?= $isInternal ? 'support-note-bubble' : ($isSupport ? 'bg-primary text-white' : 'bg-light border') ?>" style="max-width:80%;">
+                <div class="p-2 <?= $isInternal ? 'support-note-bubble' : ($isSupport ? 'bg-primary text-white' : 'bg-light border') ?>" style="max-width:80%;">
                     <small class="d-block opacity-75">
                         <?= $senderName ?>
                         &middot; <?= !empty($msg['created_at']) ? date('d/m H:i', strtotime($msg['created_at'])) : '' ?>
@@ -77,7 +77,7 @@ ob_start();
             <button type="submit" class="btn btn-primary btn-sm mt-2">Cập nhật nội dung đơn hàng</button>
         </form>
         <?php else: ?>
-        <div class="bg-light rounded p-3"><pre class="mb-0 small"><?= htmlspecialchars($t['order_content'] ?? '') ?></pre></div>
+        <div class="bg-light p-3"><pre class="mb-0 small"><?= htmlspecialchars($t['order_content'] ?? '') ?></pre></div>
         <?php endif; ?>
     </div>
 </div>
@@ -152,7 +152,7 @@ ob_start();
 
 <style>
 .support-ticket-wrapper .card {
-    border-radius: 14px;
+    border-radius: 0;
 }
 .support-ticket-wrapper .card-header {
     border-bottom: 1px solid #e5e7eb;
@@ -166,7 +166,7 @@ ob_start();
     background: #f8fafc;
 }
 .support-chat-thread .rounded {
-    border-radius: 14px !important;
+    border-radius: 0 !important;
     padding: 0.6rem 0.85rem !important;
     font-size: 0.9rem;
 }

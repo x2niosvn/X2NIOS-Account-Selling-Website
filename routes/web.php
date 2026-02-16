@@ -17,6 +17,10 @@ Route::post('/product/review', 'product@review');
 Route::post('/coupon/apply', 'product@applyCoupon');
 Route::post('/favorite/toggle', 'favorite@toggle');
 
+// ========== Trang tĩnh ==========
+Route::get('/about', 'page@about');
+Route::get('/terms', 'page@terms');
+
 // ========== Auth ==========
 Route::get('/login', 'auth@login');
 Route::post('/login', 'auth@login');

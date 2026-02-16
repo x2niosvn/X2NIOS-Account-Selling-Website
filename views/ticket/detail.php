@@ -116,7 +116,7 @@ ob_start();
 
 <style>
 .ticket-chat-card { padding: 0; overflow: hidden; display: flex; flex-direction: column; max-width: 800px; margin: 0 auto; }
-.ticket-chat-header { background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%); color: #fff; padding: 1rem 1.25rem; }
+.ticket-chat-header { background: #1a2d4a; color: #fff; padding: 1rem 1.25rem; }
 .ticket-chat-header-inner { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; }
 .ticket-chat-title { font-weight: 600; font-size: 1rem; }
 .ticket-chat-support-info { margin-top: 0.35rem; opacity: 0.9; }
@@ -124,9 +124,9 @@ ob_start();
 .ticket-chat-message { margin-bottom: 1rem; display: flex; }
 .ticket-chat-message-user { justify-content: flex-end; }
 .ticket-chat-message-support { justify-content: flex-start; }
-.ticket-chat-bubble { max-width: 75%; padding: 0.75rem 1rem; border-radius: 14px; }
-.ticket-chat-message-user .ticket-chat-bubble { background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%); color: #fff; border-bottom-right-radius: 4px; }
-.ticket-chat-message-support .ticket-chat-bubble { background: #fff; border: 2px solid #e9ecef; color: #212529; border-bottom-left-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+.ticket-chat-bubble { max-width: 75%; padding: 0.75rem 1rem; border-radius: 0; }
+.ticket-chat-message-user .ticket-chat-bubble { background: #1a2d4a; color: #fff; }
+.ticket-chat-message-support .ticket-chat-bubble { background: #fff; border: 2px solid #e9ecef; color: #212529; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
 .ticket-chat-bubble-meta { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.35rem; }
 .ticket-chat-sender { font-weight: 600; font-size: 0.8rem; }
 .ticket-chat-message-support .ticket-chat-sender { color: var(--primary); }
@@ -135,19 +135,19 @@ ob_start();
 .ticket-chat-bubble-body { font-size: 0.95rem; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
 .ticket-chat-footer { padding: 1rem 1.25rem; background: #fff; border-top: 2px solid #e9ecef; }
 .ticket-chat-form-row { display: flex; align-items: stretch; gap: 0.75rem; }
-.ticket-chat-input { flex: 1; border-radius: 12px; border: 2px solid #e9ecef; padding: 0.55rem 1rem; font-size: 0.95rem; line-height: 1.4; box-sizing: border-box; height: 48px; }
+.ticket-chat-input { flex: 1; border-radius: 0; border: 2px solid #e9ecef; padding: 0.55rem 1rem; font-size: 0.95rem; line-height: 1.4; box-sizing: border-box; height: 48px; }
 .ticket-chat-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(15,52,96,0.15); outline: none; }
-.ticket-chat-send-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0 1.5rem; background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%); color: #fff; border: none; border-radius: 12px; font-weight: 600; font-size: 0.95rem; text-decoration: none; cursor: pointer; transition: all 0.2s; height: 48px; }
-.ticket-chat-send-btn:hover { background: linear-gradient(135deg, #16213e 0%, #1a1a2e 100%); color: #fff; transform: translateY(-1px); }
+.ticket-chat-send-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0 1.5rem; background: #1a2d4a; color: #fff; border: none; border-radius: 0; font-weight: 600; font-size: 0.95rem; text-decoration: none; cursor: pointer; transition: all 0.2s; height: 48px; }
+.ticket-chat-send-btn:hover { background: linear-gradient(135deg, #1a2d4a 0%, #1e3a5a 100%); color: #fff; transform: translateY(-1px); }
 .ticket-chat-closed { text-align: center; }
 .ticket-detail-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.5rem; }
-.ticket-btn-back, .ticket-btn-orders, .ticket-btn-close { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.65rem 1.35rem; border-radius: 10px; font-weight: 600; font-size: 0.9rem; text-decoration: none; transition: all 0.2s; line-height: 1.2; }
+.ticket-btn-back, .ticket-btn-orders, .ticket-btn-close { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.65rem 1.35rem; border-radius: 0; font-weight: 600; font-size: 0.9rem; text-decoration: none; transition: all 0.2s; line-height: 1.2; }
 .ticket-btn-back { background: #fff; color: #495057; border: 2px solid #dee2e6; }
 .ticket-btn-back:hover { background: #f8f9fa; border-color: #adb5bd; color: #212529; }
 .ticket-btn-close { background: #fff; color: #dc3545; border: 2px solid rgba(220,53,69,0.35); cursor: pointer; }
 .ticket-btn-close:hover { background: rgba(220,53,69,0.06); border-color: #dc3545; color: #b02a37; }
-.ticket-btn-orders { background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%); color: #fff; border: none; margin-left: auto; }
-.ticket-btn-orders:hover { background: linear-gradient(135deg, #16213e 0%, #1a1a2e 100%); color: #fff; transform: translateY(-1px); }
+.ticket-btn-orders { background: #1a2d4a; color: #fff; border: none; margin-left: auto; }
+.ticket-btn-orders:hover { background: linear-gradient(135deg, #1a2d4a 0%, #1e3a5a 100%); color: #fff; transform: translateY(-1px); }
 </style>
 <script>
 document.addEventListener('DOMContentLoaded', function() {

@@ -83,7 +83,7 @@ ob_start();
 <style>
 .support-tickets-header .support-tickets-title { font-size: 1.1rem; font-weight: 600; color: #0f172a; }
 .support-tickets-filter .btn { font-size: 0.78rem; }
-.support-tickets-card { border-radius: 14px; overflow: hidden; }
+.support-tickets-card { border-radius: 0; overflow: hidden; }
 .support-tickets-table td, .support-tickets-table th { font-size: 0.9rem; }
 .support-tickets-card .dt-container { padding: 0.75rem 0.75rem 0.25rem; }
 .support-tickets-card .dt-container .dataTables_length,

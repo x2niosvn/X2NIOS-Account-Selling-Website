@@ -116,7 +116,7 @@ ob_start();
 <style>
 .support-canned-form-card,
 .support-canned-list-card {
-    border-radius: 14px;
+    border-radius: 0;
 }
 .support-canned-table td,
 .support-canned-table th {
