@@ -192,23 +192,6 @@ ob_start();
                         <?php $content = $o['content'] ?? ''; ?>
                         <?php if (!empty($content)): ?>
                         <button type="button" class="btn btn-sm btn-action btn-outline-secondary" title="Xem chi tiết" data-bs-toggle="modal" data-bs-target="#modalContent<?= $o['id'] ?>"><i class="fa-solid fa-eye"></i></button>
-                        <div class="modal fade" id="modalContent<?= $o['id'] ?>" tabindex="-1">
-                            <div class="modal-dialog modal-dialog-centered">
-                                <div class="modal-content">
-                                    <div class="modal-header">
-                                        <h5 class="modal-title">Nội dung đơn #<?= $o['id'] ?></h5>
-                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                                    </div>
-                                    <div class="modal-body">
-                                        <pre class="mb-0 p-3 bg-light rounded" style="white-space: pre-wrap; font-size: 0.9rem;"><?= htmlspecialchars($content) ?></pre>
-                                    </div>
-                                    <div class="modal-footer">
-                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
-                                        <button type="button" class="btn btn-primary" onclick="navigator.clipboard.writeText(this.closest('.modal').querySelector('pre').textContent); if(typeof showToast==='function')showToast('Đã copy!'); else alert('Đã copy!');"><i class="fa-solid fa-copy me-1"></i>Copy</button>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
                         <?php else: ?>
                         <span class="text-muted">—</span>
                         <?php endif; ?>
@@ -222,6 +205,27 @@ ob_start();
             </tbody>
         </table>
         </div>
+        <!-- Modals đặt ngoài bảng để hiển thị trên cùng (tránh bị kẹt trong overflow của table-responsive) -->
+        <?php foreach ($orders as $o): ?>
+            <?php $content = $o['content'] ?? ''; if (empty($content)) continue; ?>
+            <div class="modal fade" id="modalContent<?= $o['id'] ?>" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">Nội dung đơn #<?= $o['id'] ?></h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                        </div>
+                        <div class="modal-body">
+                            <pre class="mb-0 p-3 bg-light rounded" style="white-space: pre-wrap; font-size: 0.9rem;"><?= htmlspecialchars($content) ?></pre>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                            <button type="button" class="btn btn-primary" onclick="navigator.clipboard.writeText(document.querySelector('#modalContent<?= (int)$o['id'] ?> pre').textContent); if(typeof showToast==='function')showToast('Đã copy!'); else alert('Đã copy!');"><i class="fa-solid fa-copy me-1"></i>Copy</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        <?php endforeach; ?>
     </div>
 </div>
 
